@@ -1,0 +1,24 @@
+import { timingSafeEqual } from "node:crypto";
+import { revalidateTag } from "next/cache";
+import type { NextRequest } from "next/server";
+import { env } from "@/lib/env";
+import { verifyClient } from "@/lib/verifymn";
+import { reconcile } from "@/server/payments";
+import { clearOldRateLimits } from "@/server/rate-limit";
+
+export const maxDuration = 60;
+
+function same(a: string, b: string) {
+  const [x, y] = [Buffer.from(a), Buffer.from(b)];
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+// Vercel cron `Authorization: Bearer <CRON_SECRET>` илгээнэ (vercel.json).
+export async function GET(request: NextRequest) {
+  const header = request.headers.get("authorization") ?? "";
+  if (!env.CRON_SECRET || !same(header, `Bearer ${env.CRON_SECRET}`)) return new Response(null, { status: 401 });
+  const result = await reconcile(verifyClient());
+  await clearOldRateLimits();
+  if (result.stockChanged) revalidateTag("products", "max");
+  return Response.json(result);
+}

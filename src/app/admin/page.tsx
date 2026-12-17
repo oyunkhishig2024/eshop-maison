@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { TestPayment } from "@/components/admin/test-payment";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireAdmin } from "@/lib/auth/session";
 
@@ -18,6 +19,7 @@ async function Dashboard() {
     <>
       <h1 className="font-heading text-4xl font-medium tracking-tight">Админ самбар</h1>
       <p className="text-muted-foreground mt-2">{admin.name}. Самбарыг 6-р үед бүтээнэ.</p>
+      <TestPayment />
     </>
   );
 }

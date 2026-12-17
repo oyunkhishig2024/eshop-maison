@@ -32,6 +32,11 @@ async function Orders() {
               {formatDate(o.createdAt)} · {ORDER_STATUS_LABEL[o.status]} · {formatMnt(o.totalMnt)}
             </span>
           </Link>
+          {o.status === "pending" && (
+            <Link href={`/checkout/pay/${o.id}`} className="mb-4 inline-block text-sm font-medium underline underline-offset-4">
+              Төлбөр үргэлжлүүлэх
+            </Link>
+          )}
         </li>
       ))}
     </ul>
