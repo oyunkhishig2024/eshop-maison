@@ -1,5 +1,6 @@
 // Seed өгөгдөлтэй DB дээр ажиллана (npm run db:seed). Зөвхөн уншина.
 import { expect, test, type Page } from "@playwright/test";
+import { testId, text } from "./helpers";
 
 // Cache Components өмнөх хуудсыг нуугаад DOM-д үлдээдэг тул зөвхөн харагдаж буйг тоолно.
 const cards = (page: Page) => page.locator("main article").filter({ visible: true });
@@ -20,7 +21,7 @@ test("нүүрээс ангилал, бараа руу орно", async ({ page 
   await expect(cards(page)).toHaveCount(3);
   await cards(page).getByRole("link", { name: "Элсэн манхан керамик ваар" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Элсэн манхан керамик ваар" })).toBeVisible();
-  await expect(page.getByTestId("price")).toHaveText("240,000₮");
+  await expect(testId(page, "price")).toHaveText("240,000₮");
   expect(errors).toEqual([]);
 });
 
@@ -59,7 +60,7 @@ test("кирилл хайлт, бичгийн алдаа, шууд санал", 
   await expect(cards(page)).toContainText(["Травертин суурьтай бөмбөгөр гэрэл"]);
 
   await page.goto("/products?q=zzzzzz");
-  await expect(page.getByText("Тохирох бараа алга")).toBeVisible();
+  await expect(text(page, "Тохирох бараа алга")).toBeVisible();
 
   await page.goto("/");
   const search = page.getByRole("combobox", { name: "Бараа хайх" });
@@ -77,7 +78,7 @@ test("барааны хуудас: өнгө, размер; байхгүй бар
   await expect(page.getByRole("button", { name: "Нүүрсэн саарал" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "XL, дууссан" })).toBeDisabled();
   await page.getByRole("button", { name: "M", exact: true }).click();
-  await expect(page.getByTestId("price")).toHaveText("345,000₮");
+  await expect(testId(page, "price")).toHaveText("345,000₮");
 
   await page.goto("/products/baihgui-baraa");
   await expect(page.getByRole("heading", { name: "Хуудас олдсонгүй" })).toBeVisible();
