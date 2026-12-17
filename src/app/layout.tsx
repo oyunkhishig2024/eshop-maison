@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Literata } from "next/font/google";
+import { FingerprintClientProvider } from "@/components/fingerprint-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { STORE_NAME, STORE_TAGLINE } from "@/lib/constants";
@@ -20,7 +21,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="mn" className={`${sans.variable} ${mono.variable} ${serif.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <TooltipProvider>{children}</TooltipProvider>
+        <FingerprintClientProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+        </FingerprintClientProvider>
         <Toaster position="bottom-center" />
       </body>
     </html>

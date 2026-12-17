@@ -45,3 +45,8 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# agent skills (дахин суулгах: npx skills add fingerprintjs/skills)
+.agents/
+.claude/skills
+skills-lock.json
