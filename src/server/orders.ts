@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as s from "@/db/schema";
 import { requireUser } from "@/lib/auth/session";
@@ -8,7 +8,13 @@ import { requireUser } from "@/lib/auth/session";
 
 export async function getMyOrders() {
   const user = await requireUser("/account/orders");
-  return db.select().from(s.orders).where(eq(s.orders.userId, user.id)).orderBy(desc(s.orders.createdAt));
+  // Төлөгдөөгүй орхисон, цуцалсан оролдлогыг харуулахгүй; мөнгө нь орсон бол заавал харуулна.
+  const paidAnyway = db.select({ id: s.payments.orderId }).from(s.payments).where(inArray(s.payments.status, ["paid", "paid_needs_refund"]));
+  return db
+    .select()
+    .from(s.orders)
+    .where(and(eq(s.orders.userId, user.id), or(ne(s.orders.status, "cancelled"), inArray(s.orders.id, paidAnyway))))
+    .orderBy(desc(s.orders.createdAt));
 }
 
 /** Эзэмшлийг query дотор шалгана: бусдын захиалгын дугаар "олдсонгүй" гэж харагдана. */

@@ -101,7 +101,7 @@ export function EmptyBag({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/** Хажуугаас гарч ирэх сагс: header-ээс эсвэл бараа нэмсний дараа нээгдэнэ. Төлбөрийн товч 5-р үед орно. */
+/** Хажуугаас гарч ирэх сагс: header-ээс эсвэл бараа нэмсний дараа нээгдэнэ. */
 export function CartSheet() {
   const { cartOpen, setCartOpen } = useStore();
   const { lines, subtotalMnt, count } = useCartDetails();
@@ -133,7 +133,10 @@ export function CartSheet() {
                 <span className="text-lg font-semibold tabular-nums">{formatMnt(subtotalMnt)}</span>
               </div>
               <p className="text-muted-foreground text-xs">Үнэд НӨАТ багтсан. Хүргэлтийн төлбөр тусдаа тооцогдоно.</p>
-              <Link href="/cart" onClick={close} className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full")}>
+              <Link href="/checkout" onClick={close} className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full")}>
+                Захиалах
+              </Link>
+              <Link href="/cart" onClick={close} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 rounded-full")}>
                 Сагс харах
               </Link>
             </SheetFooter>
@@ -189,6 +192,9 @@ export function CartView() {
         <p className="text-muted-foreground text-xs">
           Үнэд НӨАТ багтсан. Шуурхай хүргэлт ({formatMnt(EXPRESS_SHIPPING_MNT)}) сонгох бол төлбөр хийх үедээ сонгоно.
         </p>
+        <Link href="/checkout" className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-full text-base")}>
+          Захиалах
+        </Link>
       </aside>
     </div>
   );
