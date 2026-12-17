@@ -1,7 +1,7 @@
 // Seed өгөгдөлтэй хөгжүүлэлтийн DB, VERIFY_MN_MODE=mock. Өөрийн захиалгыг устгаж, нөөцийг буцаана.
 import { Pool } from "@neondatabase/serverless";
 import { expect, test, type Page } from "@playwright/test";
-import { saved, signUp } from "./helpers";
+import { field, saved, signUp, testId, text } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 test.skip(process.env.VERIFY_MN_MODE !== "mock", "зөвхөн mock горимд: бодит мөнгө шилжүүлэхгүй");
@@ -43,10 +43,10 @@ async function addMug(page: Page) {
 }
 
 async function fillCheckout(page: Page) {
-  await page.getByLabel("Утас").fill("99112233");
-  await page.getByLabel("Дүүрэг").selectOption("Сүхбаатар");
-  await page.getByLabel("Хороо").fill("1");
-  await page.getByLabel("Дэлгэрэнгүй хаяг").fill("5-р байр, 12 тоот");
+  await field(page, "Утас").fill("99112233");
+  await field(page, "Дүүрэг").selectOption("Сүхбаатар");
+  await field(page, "Хороо").fill("1");
+  await field(page, "Дэлгэрэнгүй хаяг").fill("5-р байр, 12 тоот");
   await page.getByRole("button", { name: "QPay-ээр төлөх" }).click();
   await page.waitForURL(/\/checkout\/pay\/\d+$/);
   return Number(page.url().split("/").pop());
@@ -64,22 +64,22 @@ test("зочныг checkout-оос нэвтрэх рүү; нэвтрээд за�
   const before = await stockOf(mugSku);
 
   await buyer.goto("/checkout");
-  await expect(buyer.getByTestId("checkout-total")).toHaveText("151,000₮");
+  await expect(testId(buyer, "checkout-total")).toHaveText("151,000₮");
   await buyer.getByRole("button", { name: "QPay-ээр төлөх" }).click();
-  await expect(buyer.getByText("8 оронтой утасны дугаар оруулна уу")).toBeVisible();
-  await expect(buyer.getByLabel("Нэр")).toHaveValue("Тест Хэрэглэгч"); // алдааны дараа форм цэвэрлэгдэхгүй
-  await buyer.getByText("Шуурхай", { exact: true }).click();
-  await expect(buyer.getByTestId("checkout-total")).toHaveText("157,000₮");
-  await buyer.getByText("Стандарт", { exact: true }).click();
+  await expect(text(buyer, "8 оронтой утасны дугаар оруулна уу")).toBeVisible();
+  await expect(field(buyer, "Нэр")).toHaveValue("Тест Хэрэглэгч"); // алдааны дараа форм цэвэрлэгдэхгүй
+  await text(buyer, "Шуурхай", { exact: true }).click();
+  await expect(testId(buyer, "checkout-total")).toHaveText("157,000₮");
+  await text(buyer, "Стандарт", { exact: true }).click();
   paidOrder = await fillCheckout(buyer);
 
   await expect(buyer.getByRole("img", { name: "QPay QR код" })).toBeVisible();
-  await expect(buyer.getByText("151,000₮").filter({ visible: true })).toBeVisible();
-  await expect(buyer.getByText("«БАТУ МАЙНД»")).toBeVisible();
+  await expect(text(buyer, "151,000₮")).toBeVisible();
+  await expect(text(buyer, "«БАТУ МАЙНД»")).toBeVisible();
   expect(await stockOf(mugSku)).toBe(before - 1);
 
   await buyer.getByRole("button", { name: "Төлбөр шалгах" }).click();
-  await expect(buyer.getByText("Төлбөр хараахан баталгаажаагүй байна")).toBeVisible();
+  await expect(text(buyer, "Төлбөр хараахан баталгаажаагүй байна")).toBeVisible();
 
   await buyer.goto("/account/orders");
   await buyer.getByRole("link", { name: "Төлбөр үргэлжлүүлэх" }).click();
@@ -104,7 +104,7 @@ test("цуцлахад нөөц буцаж, сагс хэвээр; төлөөг�
   expect(await stockOf(mugSku)).toBe(before);
   await expect(bagButton(buyer, 1)).toBeVisible();
   await buyer.goto("/account/orders");
-  await expect(buyer.getByText(`ORD-${paidOrder}`)).toBeVisible();
+  await expect(text(buyer, `ORD-${paidOrder}`)).toBeVisible();
   await expect(buyer.getByText(`ORD-${orderId}`)).toHaveCount(0);
 });
 
@@ -128,7 +128,7 @@ test("админ 100₮-ийн туршилтын төлбөр хийнэ", asyn
   await buyer.goto("/admin");
   await buyer.getByRole("button", { name: "100₮-ийн туршилтын төлбөр" }).click();
   await buyer.waitForURL(/\/checkout\/pay\/\d+$/);
-  await expect(buyer.getByText("100₮", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(text(buyer, "100₮", { exact: true })).toBeVisible();
   await buyer.getByRole("button", { name: "Төлсөн гэж дуурайх" }).click();
   await expect(heading(buyer, "Төлбөр баталгаажлаа")).toBeVisible();
 });

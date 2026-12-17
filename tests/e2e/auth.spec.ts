@@ -1,7 +1,7 @@
 // Хөгжүүлэлтийн Neon дээр жинхэнэ Neon Auth-аар ажиллана. Өөрийн үүсгэсэн түр хэрэглэгч, захиалгаа л устгана.
 import { Pool } from "@neondatabase/serverless";
 import { expect, test } from "@playwright/test";
-import { PASSWORD as password, signUp } from "./helpers";
+import { PASSWORD as password, field, signUp, text } from "./helpers";
 
 const run = Date.now();
 const emails = { a: `e2e-a-${run}@example.com`, b: `e2e-b-${run}@example.com` };
@@ -50,7 +50,7 @@ test("эрхгүй хэрэглэгч админ болон бусдын зах�
 
   await test.step("зөвхөн өөрийн захиалга", async () => {
     await a.goto("/account/orders");
-    await expect(a.getByText(`ORD-${mine}`)).toBeVisible();
+    await expect(text(a, `ORD-${mine}`)).toBeVisible();
     await expect(a.getByText(`ORD-${theirs}`)).toHaveCount(0);
     await a.goto(`/account/orders/${mine}`);
     await expect(a.getByRole("heading", { name: `ORD-${mine}` })).toBeVisible();
@@ -82,8 +82,8 @@ test("эрхгүй хэрэглэгч админ болон бусдын зах�
     await a.waitForURL((url) => url.pathname === "/auth/sign-in");
 
     await a.goto("/auth/sign-in?next=%2F%09%2Fevil.example");
-    await a.getByLabel("Имэйл").fill(emails.a);
-    await a.getByLabel("Нууц үг").fill(password);
+    await field(a, "Имэйл").fill(emails.a);
+    await field(a, "Нууц үг").fill(password);
     await a.getByRole("button", { name: "Нэвтрэх", exact: true }).click();
     await a.waitForURL((url) => url.pathname === "/account");
     expect(new URL(a.url()).host).toBe("localhost:3100");

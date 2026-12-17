@@ -1,7 +1,7 @@
 // Seed өгөгдөлтэй хөгжүүлэлтийн DB дээр ажиллана. Өөрийн үүсгэсэн хэрэглэгч, сагсаа л устгана.
 import { Pool } from "@neondatabase/serverless";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { saved, signIn, signUp } from "./helpers";
+import { saved, signIn, signUp, testId, text } from "./helpers";
 
 const email = `e2e-cart-${Date.now()}@example.com`;
 const cartIds = new Set<string>();
@@ -38,7 +38,7 @@ async function addFromProductPage(page: Page, slug: string) {
 test("зочин: размер сонгож нэмэх, тоо өөрчлөх, дахин ачаалахад үлдэх", async ({ page }) => {
   await page.goto("/products/merino-crew-sweater");
   await page.getByRole("button", { name: "Сагсанд хийх" }).click();
-  await expect(page.getByText("Размераа сонгоно уу")).toBeVisible();
+  await expect(text(page, "Размераа сонгоно уу")).toBeVisible();
   await expect(bag(page)).toHaveCount(0);
 
   await page.getByRole("button", { name: "M", exact: true }).click();
@@ -49,21 +49,21 @@ test("зочин: размер сонгож нэмэх, тоо өөрчлөх, �
 
   await page.goto("/cart");
   await expect(line(page, "Меринос ноосон цамц")).toContainText("Размер M");
-  await expect(page.getByTestId("cart-total")).toHaveText("690,000₮"); // босго давсан тул хүргэлт үнэгүй
+  await expect(testId(page, "cart-total")).toHaveText("690,000₮"); // босго давсан тул хүргэлт үнэгүй
   await saved(page, () => page.getByRole("button", { name: "Тоо хасах" }).click());
-  await expect(page.getByTestId("cart-total")).toHaveText("345,000₮");
+  await expect(testId(page, "cart-total")).toHaveText("345,000₮");
   await page.reload();
   await expect(line(page, "Меринос ноосон цамц").getByTestId("qty")).toHaveText("1");
 
   await page.getByRole("button", { name: "Меринос ноосон цамц хасах" }).click();
-  await expect(page.getByText("Таны сагс хоосон байна")).toBeVisible();
+  await expect(text(page, "Таны сагс хоосон байна")).toBeVisible();
   await expect(bagButton(page, 0)).toBeVisible();
 });
 
 test("хүргэлтийн төлбөр ба нөөцөөс илүү нэмэхгүй", async ({ page }) => {
   await addFromProductPage(page, "speckled-mug-set");
   await page.goto("/cart");
-  await expect(page.getByTestId("cart-total")).toHaveText("151,000₮");
+  await expect(testId(page, "cart-total")).toHaveText("151,000₮");
 
   const { rows } = await pool.query<{ stock: number }>("select stock from product_variants where sku = 'ELT-TAN'");
   const stock = rows[0].stock; // seed нөөцийг бага зэрэг өөрчилдөг тул DB-ээс уншина
@@ -76,7 +76,7 @@ test("хүргэлтийн төлбөр ба нөөцөөс илүү нэмэх�
   await expect(inBag).toHaveText(String(stock));
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Сагсанд хийх" }).click();
-  await expect(page.getByText(`Нөөцөд ${stock} ширхэг л байна`)).toBeVisible();
+  await expect(text(page, `Нөөцөд ${stock} ширхэг л байна`)).toBeVisible();
   await expect(inBag).toHaveText(String(stock));
 });
 
@@ -100,7 +100,7 @@ test("зочны сагс нэвтрэхэд нэгтгэгдэнэ; бусды�
     await page.getByRole("button", { name: "Гарах" }).click();
     await page.waitForURL((url) => url.pathname === "/");
     await page.goto("/cart");
-    await expect(page.getByText("Таны сагс хоосон байна")).toBeVisible();
+    await expect(text(page, "Таны сагс хоосон байна")).toBeVisible();
   });
 
   await test.step("дахин зочноор нэмээд нэвтрэхэд тоо нэмэгдэнэ", async () => {
@@ -120,7 +120,7 @@ test("зочны сагс нэвтрэхэд нэгтгэгдэнэ; бусды�
     await other.addCookies([{ name: "cart_id", value: rows[0].id, url: "http://localhost:3100" }]);
     const intruder = await other.newPage();
     await intruder.goto("/cart");
-    await expect(intruder.getByText("Таны сагс хоосон байна")).toBeVisible();
+    await expect(text(intruder, "Таны сагс хоосон байна")).toBeVisible();
     await other.close();
   });
 
@@ -128,11 +128,11 @@ test("зочны сагс нэвтрэхэд нэгтгэгдэнэ; бусды�
     await page.goto("/products/dune-stoneware-vase");
     const heart = page.getByRole("button", { name: /^Элсэн манхан керамик ваар: хадгал/ }).first();
     await heart.click();
-    await expect(page.getByText("Хадгалсан жагсаалтад нэмлээ")).toBeVisible();
+    await expect(text(page, "Хадгалсан жагсаалтад нэмлээ")).toBeVisible();
     await page.goto("/wishlist");
     await expect(page.locator("main article").filter({ visible: true })).toContainText(["Элсэн манхан керамик ваар"]);
     await page.getByRole("button", { name: "Элсэн манхан керамик ваар: хадгалснаас хасах" }).click();
-    await expect(page.getByText("Хадгалсан бараа алга")).toBeVisible();
+    await expect(text(page, "Хадгалсан бараа алга")).toBeVisible();
   });
 
   await context.close();
@@ -142,7 +142,7 @@ test("зочин wishlist дарахад нэвтрэхийг санал бол�
   await page.goto("/products/dune-stoneware-vase");
   const heart = page.getByRole("button", { name: "Элсэн манхан керамик ваар: хадгалах" }).first();
   await heart.click();
-  await expect(page.getByText("Хадгалахын тулд нэвтэрнэ үү")).toBeVisible();
+  await expect(text(page, "Хадгалахын тулд нэвтэрнэ үү")).toBeVisible();
   await expect(heart).toHaveAttribute("aria-pressed", "false");
   await page.goto("/wishlist");
   await expect(page).toHaveURL(/\/auth\/sign-in\?next=%2Fwishlist/);
@@ -161,5 +161,5 @@ test("харьцуулах: сонгох, хадгалагдах, арилгах
   await page.reload();
   await expect(table).toContainText("435,000₮");
   await page.getByRole("button", { name: "Бүгдийг арилгах" }).click();
-  await expect(page.getByText("Харьцуулах бараа алга")).toBeVisible();
+  await expect(text(page, "Харьцуулах бараа алга")).toBeVisible();
 });
