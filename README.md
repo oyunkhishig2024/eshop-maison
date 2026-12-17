@@ -5,6 +5,8 @@ Verify.MN (QPay + eBarimt) төлбөртэй, нэг брэндийн онла�
 ```bash
 cp .env.example .env   # утгаа өөрөө бөглөнө
 npm install
+npm run db:migrate
+npm run db:seed      # дахин ачаалах: npm run db:seed -- --reset
 npm run dev
 ```
 
