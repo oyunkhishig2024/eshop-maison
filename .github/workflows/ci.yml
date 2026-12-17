@@ -32,4 +32,6 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      # Catalog pages read the database while prerendering and CI has none, so only compile here.
+      # A full `npm run build` still has to run where a database is available.
+      - run: npx next build --experimental-build-mode compile

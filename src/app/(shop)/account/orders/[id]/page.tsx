@@ -10,11 +10,11 @@ export const metadata: Metadata = { title: "Захиалга" };
 
 export default function OrderPage({ params }: PageProps<"/account/orders/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-12">
+    <div className="mx-auto w-full max-w-3xl px-4 py-12">
       <Suspense fallback={<Skeleton className="h-48 w-full" />}>
         <OrderDetail params={params} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
