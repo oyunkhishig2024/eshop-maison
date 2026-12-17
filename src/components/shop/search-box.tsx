@@ -4,37 +4,24 @@ import { ArrowRightIcon, SearchIcon } from "lucide-react";
 import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
-import { useId, useState } from "react";
-import { searchItems, type SearchItem } from "@/lib/catalog";
+import { useId, useMemo, useState } from "react";
+import { searchItems, toSearchItem } from "@/lib/catalog";
 import { cn, formatMnt } from "@/lib/utils";
+import { useCatalog } from "./store";
 
 const POPULAR = ["Гэрэл", "Ноосон", "Ваар", "Букле", "Травертин"];
 
 const row = "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm outline-none data-active:bg-muted hover:bg-muted";
 const heading = "px-2.5 pt-1 pb-2 text-[0.7rem] tracking-wider text-muted-foreground uppercase";
 
-export type SearchCategory = { slug: string; name: string };
-
 /**
  * Header-ийн хайлт, бичих явцад санал гаргана (combobox). `inline` нь mobile sheet дотор панелийг урсгалд нь зурна.
  * Илгээхэд /products?q=… руу очно.
  */
-export function SearchBox({
-  index,
-  categories,
-  inline,
-  autoFocus,
-  onDone,
-  className,
-}: {
-  index: SearchItem[];
-  categories: SearchCategory[];
-  inline?: boolean;
-  autoFocus?: boolean;
-  onDone?: () => void;
-  className?: string;
-}) {
+export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: boolean; autoFocus?: boolean; onDone?: () => void; className?: string }) {
   const id = useId();
+  const { products, categories } = useCatalog();
+  const index = useMemo(() => products.map(toSearchItem), [products]);
   const [q, setQ] = useState("");
   const [focused, setFocused] = useState(false);
   const [active, setActive] = useState(-1);

@@ -1,14 +1,18 @@
 "use client";
 
-import { PlayIcon, TruckIcon } from "lucide-react";
+import { MinusIcon, PlayIcon, PlusIcon, TruckIcon } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { MAX_QTY, variantOf } from "@/lib/cart";
 import { LOW_STOCK, type Product } from "@/lib/catalog";
 import { EXPRESS_SHIPPING_MNT, FREE_SHIPPING_MNT, STANDARD_SHIPPING_MNT } from "@/lib/constants";
 import { cn, formatMnt } from "@/lib/utils";
 import { HlsVideo } from "./hls-video";
+import { CompareToggle, WishlistButton } from "./product-actions";
 import { Stars } from "./product-card";
+import { useStore } from "./store";
 
 type Media = { type: "image" | "video"; src: string };
 
@@ -52,8 +56,11 @@ function Gallery({ product, media }: { product: Product; media: Media[] }) {
   );
 }
 
-/** Зургийн цомог + сонголт. Өнгө сонгоход эхний зураг солигдоно. Сагсны товч 4-р үед орно. */
+/** Зургийн цомог + худалдан авах хэсэг. Өнгө сонгоход эхний зураг солигдоно. */
 export function ProductHero({ product }: { product: Product }) {
+  const { addToCart, ready } = useStore();
+  const [qty, setQty] = useState(1);
+  const [sizeError, setSizeError] = useState(false);
   const [color, setColor] = useState(product.colors?.[0]);
   const [size, setSize] = useState<string>();
 
@@ -66,13 +73,21 @@ export function ProductHero({ product }: { product: Product }) {
 
   // Үнэ, нөөц нь сонгосон хувилбарынх; размер сонгоогүй бол тухайн өнгөний бүх хувилбар.
   const ofColor = product.variants.filter((v) => v.color === color?.name);
-  const selected = size ? ofColor.find((v) => v.size === size) : undefined;
+  // Сонголт бүрэн болсон үед л хувилбар тодорхой: размергүй бараанд өнгө хангалттай.
+  const selected = product.sizes && !size ? undefined : variantOf(product, { color: color?.name, size });
   const cheapest = ofColor.reduce<(typeof ofColor)[number] | undefined>((a, v) => (!a || v.priceMnt < a.priceMnt ? v : a), undefined);
   const shown = selected ?? cheapest;
   const priceMnt = shown?.priceMnt ?? product.priceMnt;
   const compareAtMnt = shown?.compareAtMnt;
   const stock = selected ? selected.stock : ofColor.reduce((n, v) => n + v.stock, 0);
   const savePct = compareAtMnt ? Math.round((1 - priceMnt / compareAtMnt) * 100) : 0;
+  const maxQty = Math.max(1, Math.min(stock, MAX_QTY));
+  const amount = Math.min(qty, maxQty);
+
+  const add = () => {
+    if (product.sizes && !size) return setSizeError(true);
+    addToCart({ slug: product.slug, color: color?.name, size, qty: amount });
+  };
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
@@ -126,7 +141,7 @@ export function ProductHero({ product }: { product: Product }) {
         {product.sizes && (
           <fieldset className="mt-7">
             <legend className="text-sm">
-              Размер: <span className="text-muted-foreground">{size ?? "сонгоно уу"}</span>
+              Размер: <span className={cn("text-muted-foreground", sizeError && "text-destructive")}>{size ?? (sizeError ? "Размераа сонгоно уу" : "сонгоно уу")}</span>
             </legend>
             <div className="mt-3 flex flex-wrap gap-2">
               {product.sizes.map((s) => {
@@ -138,7 +153,10 @@ export function ProductHero({ product }: { product: Product }) {
                     disabled={soldOut}
                     aria-pressed={s === size}
                     aria-label={soldOut ? `${s}, дууссан` : s}
-                    onClick={() => setSize(s)}
+                    onClick={() => {
+                      setSize(s);
+                      setSizeError(false);
+                    }}
                     className="hover:border-foreground aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background disabled:text-muted-foreground disabled:hover:border-border h-11 min-w-14 rounded-full border px-4 text-sm transition-colors disabled:cursor-not-allowed disabled:line-through"
                   >
                     {s}
@@ -149,10 +167,32 @@ export function ProductHero({ product }: { product: Product }) {
           </fieldset>
         )}
 
-        <p className="mt-7 flex items-center gap-2 text-sm" aria-live="polite">
+        <div className="mt-8 flex gap-3">
+          <div className="flex h-12 items-center rounded-full border">
+            <Button variant="ghost" size="icon" className="ml-1 rounded-full" aria-label="Тоо хасах" disabled={amount <= 1} onClick={() => setQty(amount - 1)}>
+              <MinusIcon />
+            </Button>
+            <span className="w-8 text-center tabular-nums" aria-live="polite">
+              {amount}
+            </span>
+            <Button variant="ghost" size="icon" className="mr-1 rounded-full" aria-label="Тоо нэмэх" disabled={amount >= maxQty} onClick={() => setQty(amount + 1)}>
+              <PlusIcon />
+            </Button>
+          </div>
+          <Button size="lg" className="h-12 flex-1 rounded-full text-base" onClick={add} disabled={!ready || stock === 0}>
+            {stock === 0 ? "Дууссан" : "Сагсанд хийх"}
+          </Button>
+          <WishlistButton slug={product.slug} name={product.name} className="size-12 border bg-transparent" />
+        </div>
+
+        <p className="mt-4 flex items-center gap-2 text-sm" aria-live="polite">
           <span className={cn("size-2 rounded-full", stock <= LOW_STOCK ? "bg-caramel" : "bg-emerald-600")} />
           {stock === 0 ? "Дууссан" : stock <= LOW_STOCK ? `Сүүлийн ${stock} ширхэг үлдлээ` : "Бэлэн байгаа"}
         </p>
+
+        <div className="mt-6">
+          <CompareToggle slug={product.slug} name={product.name} className="h-9 w-fit border px-3.5 text-sm" />
+        </div>
 
         <p className="bg-card mt-8 flex items-center gap-2.5 rounded-xl border p-4 text-sm">
           <TruckIcon className="text-caramel size-4 shrink-0" /> {formatMnt(FREE_SHIPPING_MNT)}-өөс дээш захиалгад стандарт хүргэлт үнэгүй
