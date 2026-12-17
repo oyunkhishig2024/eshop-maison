@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboardIcon, LogOutIcon, MenuIcon, PackageIcon, SearchIcon, UserIcon } from "lucide-react";
+import { HeartIcon, LayoutDashboardIcon, LogOutIcon, MenuIcon, PackageIcon, SearchIcon, ShoppingBagIcon, UserIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -8,14 +8,15 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLinkIt
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { signOut } from "@/lib/auth/client";
 import type { SessionUser } from "@/lib/auth/session";
-import type { SearchItem } from "@/lib/catalog";
 import { STORE_NAME } from "@/lib/constants";
-import { SHOP_LINKS } from "@/lib/nav";
-import { SearchBox, type SearchCategory } from "./search-box";
+import { NAV_LINKS } from "@/lib/nav";
+import { SearchBox } from "./search-box";
+import { useCartDetails, useCatalog, useStore } from "./store";
 
 // Энгийн <Link>: SheetClose-оор ороовол холбоос дэлгэц уншигчид «товч» болж харагдана.
-export function MobileMenu({ categories }: { categories: SearchCategory[] }) {
+export function MobileMenu() {
   const [open, setOpen] = useState(false);
+  const { categories } = useCatalog();
   const link = (href: string, label: string) => (
     <Link key={href} href={href} onClick={() => setOpen(false)}>
       {label}
@@ -23,13 +24,13 @@ export function MobileMenu({ categories }: { categories: SearchCategory[] }) {
   );
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" aria-label="Цэс нээх" />}>
+      <SheetTrigger render={<Button variant="ghost" size="icon" className="lg:hidden" aria-label="Цэс нээх" />}>
         <MenuIcon />
       </SheetTrigger>
       <SheetContent side="left" className="overflow-y-auto p-6">
         <SheetTitle className="font-heading text-2xl">{STORE_NAME}</SheetTitle>
         <nav aria-label="Дэлгүүр" className="font-heading flex flex-col gap-4 text-xl">
-          {SHOP_LINKS.map((item) => link(item.href, item.label))}
+          {NAV_LINKS.map((item) => link(item.href, item.label))}
         </nav>
         <div className="border-t pt-5">
           <p className="text-muted-foreground text-[0.7rem] tracking-wider uppercase">Ангилал</p>
@@ -40,22 +41,24 @@ export function MobileMenu({ categories }: { categories: SearchCategory[] }) {
         <nav aria-label="Бүртгэл" className="text-muted-foreground mt-auto flex flex-col gap-3 border-t pt-5">
           {link("/account", "Миний бүртгэл")}
           {link("/account/orders", "Миний захиалга")}
+          {link("/wishlist", "Хадгалсан бараа")}
+          {link("/cart", "Сагс")}
         </nav>
       </SheetContent>
     </Sheet>
   );
 }
 
-export function MobileSearch({ index, categories }: { index: SearchItem[]; categories: SearchCategory[] }) {
+export function MobileSearch() {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger render={<Button variant="ghost" size="icon" className="lg:hidden" aria-label="Хайх" />}>
+      <SheetTrigger render={<Button variant="ghost" size="icon" className="xl:hidden" aria-label="Хайх" />}>
         <SearchIcon />
       </SheetTrigger>
       <SheetContent side="top" className="max-h-[85svh] overflow-y-auto p-4 pt-12">
         <SheetTitle className="sr-only">Хайх</SheetTitle>
-        <SearchBox index={index} categories={categories} inline autoFocus onDone={() => setOpen(false)} />
+        <SearchBox inline autoFocus onDone={() => setOpen(false)} />
       </SheetContent>
     </Sheet>
   );
@@ -98,6 +101,9 @@ export function AccountMenu({ user }: { user: SessionUser | null }) {
         <DropdownMenuLinkItem render={<Link href="/account/orders" />}>
           <PackageIcon /> Миний захиалга
         </DropdownMenuLinkItem>
+        <DropdownMenuLinkItem render={<Link href="/wishlist" />}>
+          <HeartIcon /> Хадгалсан бараа
+        </DropdownMenuLinkItem>
         {user.role === "admin" && (
           <DropdownMenuLinkItem render={<Link href="/admin" />}>
             <LayoutDashboardIcon /> Админ самбар
@@ -109,5 +115,18 @@ export function AccountMenu({ user }: { user: SessionUser | null }) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+export function CartButton() {
+  const { setCartOpen } = useStore();
+  const { count } = useCartDetails();
+  return (
+    <Button variant="ghost" size="icon" className="relative" aria-label={`Сагс нээх, ${count} бараа`} onClick={() => setCartOpen(true)}>
+      <ShoppingBagIcon />
+      {count > 0 && (
+        <span className="bg-primary text-primary-foreground absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-semibold">{count}</span>
+      )}
+    </Button>
   );
 }

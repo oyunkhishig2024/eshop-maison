@@ -1,9 +1,9 @@
 // Хөгжүүлэлтийн Neon дээр жинхэнэ Neon Auth-аар ажиллана. Өөрийн үүсгэсэн түр хэрэглэгч, захиалгаа л устгана.
 import { Pool } from "@neondatabase/serverless";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { PASSWORD as password, signUp } from "./helpers";
 
 const run = Date.now();
-const password = `Pw-${run}-test`;
 const emails = { a: `e2e-a-${run}@example.com`, b: `e2e-b-${run}@example.com` };
 
 let pool: Pool;
@@ -18,15 +18,6 @@ test.afterAll(async () => {
   await pool.query('delete from neon_auth."user" where email = any($1::text[])', [Object.values(emails)]);
   await pool.end();
 });
-
-async function signUp(page: Page, email: string, next: string) {
-  await page.goto(`/auth/sign-up?next=${encodeURIComponent(next)}`);
-  await page.getByLabel("Нэр").fill("Тест Хэрэглэгч");
-  await page.getByLabel("Имэйл").fill(email);
-  await page.getByLabel("Нууц үг").fill(password);
-  await page.getByRole("button", { name: "Бүртгүүлэх", exact: true }).click();
-  await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
-}
 
 async function createOrder(email: string) {
   const { rows } = await pool.query<{ id: number }>(

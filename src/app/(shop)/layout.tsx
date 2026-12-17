@@ -1,12 +1,9 @@
-import { SiteFooter } from "@/components/shop/site-footer";
-import { SiteHeader } from "@/components/shop/site-header";
+import { ShopChrome } from "@/components/shop/shop-chrome";
 
 export default function ShopLayout({ children }: LayoutProps<"/">) {
   return (
-    <>
-      <SiteHeader />
+    <ShopChrome>
       <main className="flex-1">{children}</main>
-      <SiteFooter />
-    </>
+    </ShopChrome>
   );
 }

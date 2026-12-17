@@ -1,15 +1,13 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/shop/logo";
-import { SiteFooter } from "@/components/shop/site-footer";
-import { SiteHeader } from "@/components/shop/site-header";
+import { ShopChrome } from "@/components/shop/shop-chrome";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Зөвхөн root layout дотор зурагддаг тул дэлгүүрийн header, footer-ийг өөрөө авчирна.
+// Зөвхөн root layout дотор зурагддаг тул дэлгүүрийн бүрхүүлийг өөрөө авчирна.
 export default function NotFound() {
   return (
-    <>
-      <SiteHeader />
+    <ShopChrome>
       <main className="mx-auto flex max-w-xl flex-1 flex-col items-center px-6 py-28 text-center">
         <LogoMark className="text-caramel size-12" />
         <p className="text-muted-foreground mt-8 text-xs tracking-[0.25em] uppercase">404</p>
@@ -24,7 +22,6 @@ export default function NotFound() {
           </Link>
         </div>
       </main>
-      <SiteFooter />
-    </>
+    </ShopChrome>
   );
 }

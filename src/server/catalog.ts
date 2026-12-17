@@ -88,10 +88,6 @@ export async function getProduct(slug: string) {
   return (await getCatalog()).products.find((p) => p.slug === slug);
 }
 
-export async function getSearchIndex() {
-  return (await getCatalog()).products.map(toSearchItem);
-}
-
 /**
  * Postgres-ийн үр дүн эхэнд (full-text + бичгийн алдааг pg_trgm-ээр), дараа нь ангилал, өнгөний нэрээр таарсан.
  * Монгол үгэнд stemming байхгүй тул 'simple' тохиргоо.

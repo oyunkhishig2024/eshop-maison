@@ -9,3 +9,5 @@ export const SHOP_LINKS = [
   { href: "/products?sort=newest", label: "Шинэ" },
   { href: GIFTS_HREF, label: GIFTS_LABEL },
 ];
+
+export const NAV_LINKS = [...SHOP_LINKS, { href: "/compare", label: "Харьцуулах" }];

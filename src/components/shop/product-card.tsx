@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LOW_STOCK, type Product } from "@/lib/catalog";
 import { cn, formatMnt } from "@/lib/utils";
+import { CompareToggle, WishlistButton } from "./product-actions";
 
 /** `eager`: эхний эгнээний карт (ихэвчлэн LCP). */
 export function ProductCard({ product, sizes = "(min-width: 1024px) 25vw, 50vw", eager }: { product: Product; sizes?: string; eager?: boolean }) {
@@ -19,6 +20,13 @@ export function ProductCard({ product, sizes = "(min-width: 1024px) 25vw, 50vw",
           className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
         />
         {badge && <span className="bg-background/90 absolute top-3 left-3 rounded-full px-2.5 py-1 text-[0.65rem] font-medium tracking-wider uppercase">{badge}</span>}
+        <WishlistButton slug={product.slug} name={product.name} className="absolute top-3 right-3" />
+        {/* Хулганатай төхөөрөмж дээр hover-оор гарна, мэдрэгчтэйд үргэлж харагдана */}
+        <CompareToggle
+          slug={product.slug}
+          name={product.name}
+          className="absolute bottom-3 left-3 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:aria-pressed:opacity-100"
+        />
       </div>
 
       <div className="mt-4 flex items-start justify-between gap-3">

@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { STORE_NAME } from "@/lib/constants";
-import { SHOP_LINKS } from "@/lib/nav";
+import { NAV_LINKS } from "@/lib/nav";
 import { Logo } from "./logo";
 
 // Тусламж, нөхцөлийн багана 9-р үед legal хуудсуудтай хамт орно.
 const COLUMNS = [
-  { title: "Дэлгүүр", links: SHOP_LINKS },
+  { title: "Дэлгүүр", links: NAV_LINKS },
   {
     title: "Бүртгэл",
     links: [
       { href: "/account", label: "Миний бүртгэл" },
       { href: "/account/orders", label: "Миний захиалга" },
+      { href: "/wishlist", label: "Хадгалсан бараа" },
+      { href: "/cart", label: "Сагс" },
     ],
   },
 ];
