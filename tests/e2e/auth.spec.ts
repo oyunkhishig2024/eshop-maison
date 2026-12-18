@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { PASSWORD as password, field, signUp, text } from "./helpers";
 
 const run = Date.now();
-const emails = { a: `e2e-a-${run}@example.com`, b: `e2e-b-${run}@example.com` };
+const emails = { a: `e2e-a-${run}@example.com`, b: `e2e-b-${run}@example.com`, c: `e2e-c-${run}@example.com` };
 
 let pool: Pool;
 const orderIds: number[] = [];
@@ -88,4 +88,20 @@ test("эрхгүй хэрэглэгч админ болон бусдын зах�
     await a.waitForURL((url) => url.pathname === "/account");
     expect(new URL(a.url()).host).toBe("localhost:3100");
   });
+});
+
+test("хуучирсан session, кэш cookie дууссан: нийтийн хуудсанд ч нэвтэрсэн хэвээр", async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await signUp(page, emails.c, "/");
+  for (const path of ["/products", "/categories/knitwear"]) {
+    // Better Auth session-ийг өдөрт нэг удаа шинэчилдэг (3 хоногийн настай болгоно), Neon Auth нь session-ийг
+    // cookie-д 5 минут кэшлэдэг (устгана). Шинэчлэлт Server Component дотор cookie бичих гэж унадаг байсан.
+    await pool.query(
+      `update neon_auth.session set "expiresAt" = now() + interval '4 days' where "userId" = (select id from neon_auth."user" where email = $1)`,
+      [emails.c],
+    );
+    await page.context().clearCookies({ name: /session_data$/ });
+    await page.goto(path);
+    await expect(page.getByRole("button", { name: "Бүртгэлийн цэс" }), path).toBeVisible();
+  }
 });
