@@ -68,7 +68,7 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
           Хайх
         </Button>
         {q && (
-          <Button variant="ghost" className="rounded-full" render={<Link href={href(tab, "")} />}>
+          <Button variant="ghost" className="rounded-full" nativeButton={false} render={<Link href={href(tab, "")} />}>
             Цэвэрлэх
           </Button>
         )}
@@ -127,12 +127,12 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
         </p>
         <div className="flex gap-2">
           {page > 1 && (
-            <Button variant="outline" size="sm" className="rounded-full" render={<Link href={href(tab, q, page - 1)} />}>
+            <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<Link href={href(tab, q, page - 1)} />}>
               ← Өмнөх
             </Button>
           )}
           {page < pages && (
-            <Button variant="outline" size="sm" className="rounded-full" render={<Link href={href(tab, q, page + 1)} />}>
+            <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<Link href={href(tab, q, page + 1)} />}>
               Дараах →
             </Button>
           )}
