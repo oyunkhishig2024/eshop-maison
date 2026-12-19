@@ -107,12 +107,12 @@ async function Inventory({ searchParams }: { searchParams: PageProps<"/admin/inv
         </p>
         <div className="flex gap-2">
           {page > 1 && (
-            <Button variant="outline" size="sm" className="rounded-full" render={<Link href={href(q, low, page - 1)} />}>
+            <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<Link href={href(q, low, page - 1)} />}>
               ← Өмнөх
             </Button>
           )}
           {page < pages && (
-            <Button variant="outline" size="sm" className="rounded-full" render={<Link href={href(q, low, page + 1)} />}>
+            <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<Link href={href(q, low, page + 1)} />}>
               Дараах →
             </Button>
           )}
