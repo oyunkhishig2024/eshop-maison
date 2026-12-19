@@ -4,9 +4,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AddressLines, OrderItems, OrderTotals } from "@/components/account/order";
+import { ReceiptCard } from "@/components/checkout/receipt-card";
 import { HydrateStore } from "@/components/shop/store";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { env } from "@/lib/env";
 import { orderNumber } from "@/lib/orders";
 import { cn } from "@/lib/utils";
 import { verifyClient } from "@/lib/verifymn";
@@ -65,6 +67,8 @@ async function Confirmation({ searchParams }: Pick<PageProps<"/checkout/success"
           <AddressLines address={order.shippingAddress} />
         </section>
       </div>
+
+      {env.EBARIMT_ENABLED && !order.isTest && <ReceiptCard orderId={order.id} />}
 
       <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
         <Link href={`/account/orders/${order.id}`} className={cn(buttonVariants(), "h-12 rounded-full px-7")}>

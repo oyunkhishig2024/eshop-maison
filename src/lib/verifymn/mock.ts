@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
-import { VerifyError, type CreatedInvoice, type Invoice, type VerifyClient } from "./client";
+import { VerifyError, type CreatedInvoice, type Invoice, type IssuedReceipt, type VerifyClient } from "./client";
 
 // Verify.MN-ийн оронд хөгжүүлэлтэд. Төлөв санах ойд: server дахин асахад алга болно.
 
@@ -9,7 +9,18 @@ export type MockStore = Map<string, Entry>;
 
 const shared = ((globalThis as { __verifyMock?: MockStore }).__verifyMock ??= new Map());
 
-export function mockClient(store: MockStore = shared) {
+type Receipt = { body: string; issued: IssuedReceipt; returned: boolean };
+/** Тест: дараагийн дуудлагыг алдаатай болгоно. `effect`: алдаа гарахаас өмнө баримт үнэхээр гарсан эсэх (RESULT_UNKNOWN). */
+type Failure = { op: "issue" | "cancel"; status: number; code: string; effect?: boolean };
+export type MockReceipts = { byKey: Map<string, Receipt>; byDdtd: Map<string, Receipt>; failures: Failure[] };
+export const newReceipts = (): MockReceipts => ({ byKey: new Map(), byDdtd: new Map(), failures: [] });
+const sharedReceipts = ((globalThis as { __verifyMockReceipts?: MockReceipts }).__verifyMockReceipts ??= newReceipts());
+
+export function mockClient(store: MockStore = shared, receipts: MockReceipts = sharedReceipts) {
+  const takeFailure = (op: Failure["op"]) => {
+    const i = receipts.failures.findIndex((f) => f.op === op);
+    return i < 0 ? undefined : receipts.failures.splice(i, 1)[0];
+  };
   return {
     async createInvoice(body, idempotencyKey) {
       const same = [...store.values()].find((e) => e.key === idempotencyKey);
@@ -35,6 +46,45 @@ export function mockClient(store: MockStore = shared) {
       if (!entry) throw new VerifyError(404, "NOT_FOUND");
       return { ...entry.invoice };
     },
+    async issueReceipt(body, idempotencyKey) {
+      const failure = takeFailure("issue");
+      const same = receipts.byKey.get(idempotencyKey);
+      if (same && same.body !== body) throw new VerifyError(422, "IDEMPOTENCY_CONFLICT");
+      if (failure && !failure.effect) throw new VerifyError(failure.status, failure.code);
+      // Давтан хүсэлтэд lottery, qrData null ирнэ.
+      if (same) {
+        if (failure) throw new VerifyError(failure.status, failure.code);
+        return { ...same.issued, lottery: null, qrData: null };
+      }
+      const { amount, customerRegNo } = JSON.parse(body) as { amount: number; customerRegNo?: string };
+      const ddtd = String(receipts.byDdtd.size + 1).padStart(33, "0");
+      const issued: IssuedReceipt = {
+        ddtd,
+        status: "ISSUED",
+        amount,
+        vat: Math.round((amount / 11) * 100) / 100,
+        lottery: customerRegNo ? null : `MK ${String(10_000_000 + receipts.byDdtd.size)}`,
+        qrData: `MOCK-QR-${ddtd}`,
+        date: new Date().toISOString().slice(0, 19).replace("T", " "),
+      };
+      const receipt = { body, issued, returned: false };
+      receipts.byKey.set(idempotencyKey, receipt);
+      receipts.byDdtd.set(ddtd, receipt);
+      if (failure) throw new VerifyError(failure.status, failure.code);
+      return issued;
+    },
+    async cancelReceipt(ddtd) {
+      const failure = takeFailure("cancel");
+      if (failure) throw new VerifyError(failure.status, failure.code);
+      const receipt = receipts.byDdtd.get(ddtd);
+      if (!receipt) throw new VerifyError(404, "NOT_FOUND");
+      if (receipt.returned) throw new VerifyError(409, "ALREADY_RETURNED");
+      receipt.returned = true;
+    },
+    /** Тест: дараагийн `op` дуудлагыг алдаатай болгоно. */
+    failNext(op: Failure["op"], status: number, code: string, effect = false) {
+      receipts.failures.push({ op, status, code, effect });
+    },
     /** Төлөгч төлснийг дуурайна. */
     pay(invoiceId: string, amount: number) {
       const invoice: Invoice = { invoiceId, status: "PAID", amount, paidAt: new Date().toISOString() };
@@ -42,7 +92,7 @@ export function mockClient(store: MockStore = shared) {
       if (entry) entry.invoice = invoice;
       else store.set(invoiceId, { key: invoiceId, body: "", created: {} as CreatedInvoice, invoice });
     },
-  } satisfies VerifyClient & { pay: (invoiceId: string, amount: number) => void };
+  } satisfies VerifyClient & { pay: (invoiceId: string, amount: number) => void; failNext: (op: Failure["op"], status: number, code: string, effect?: boolean) => void };
 }
 
 /** QR шиг харагдах жижиг PNG (уншигдахгүй): бодит API-тай ижил base64 хэлбэр. */
