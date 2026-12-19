@@ -88,7 +88,7 @@ export function MediaUploader({ media, onChange }: { media: MediaItem[]; onChang
           <p className="text-sm font-medium">
             Зураг ({images.length}/{MAX_IMAGES}) <span className="text-muted-foreground font-normal">· эхнийх нь нүүр зураг · ≤{mb(MAX_IMAGE_BYTES)}</span>
           </p>
-          <Button type="button" variant="outline" size="sm" className="rounded-full" disabled={images.length >= MAX_IMAGES} render={<label htmlFor="image-input" />}>
+          <Button type="button" variant="outline" size="sm" className="rounded-full" disabled={images.length >= MAX_IMAGES} nativeButton={false} render={<label htmlFor="image-input" />}>
             Зураг нэмэх
           </Button>
           <input id="image-input" type="file" accept={IMAGE_TYPES.join(",")} multiple className="sr-only" onChange={(e) => { pick(e.target.files, "image"); e.target.value = ""; }} />
@@ -128,7 +128,7 @@ export function MediaUploader({ media, onChange }: { media: MediaItem[]; onChang
           <p className="text-sm font-medium">
             Видео <span className="text-muted-foreground font-normal">· нэг ширхэг · ≤{mb(MAX_VIDEO_BYTES)}</span>
           </p>
-          <Button type="button" variant="outline" size="sm" className="rounded-full" render={<label htmlFor="video-input" />}>
+          <Button type="button" variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<label htmlFor="video-input" />}>
             {video ? "Видео солих" : "Видео нэмэх"}
           </Button>
           <input id="video-input" type="file" accept={VIDEO_TYPES.join(",")} className="sr-only" onChange={(e) => { pick(e.target.files, "video"); e.target.value = ""; }} />

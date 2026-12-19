@@ -28,7 +28,7 @@ export default function AdminProductsPage({ searchParams }: PageProps<"/admin/pr
     <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-heading text-3xl font-medium tracking-tight">Бараа</h1>
-        <Button className="rounded-full" render={<Link href="/admin/products/new" />}>
+        <Button className="rounded-full" nativeButton={false} render={<Link href="/admin/products/new" />}>
           Шинэ бараа
         </Button>
       </div>
@@ -124,12 +124,12 @@ async function Products({ searchParams }: { searchParams: PageProps<"/admin/prod
         </p>
         <div className="flex gap-2">
           {page > 1 && (
-            <Button variant="outline" size="sm" className="rounded-full" render={<Link href={href(status, q, page - 1)} />}>
+            <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<Link href={href(status, q, page - 1)} />}>
               ← Өмнөх
             </Button>
           )}
           {page < pages && (
-            <Button variant="outline" size="sm" className="rounded-full" render={<Link href={href(status, q, page + 1)} />}>
+            <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<Link href={href(status, q, page + 1)} />}>
               Дараах →
             </Button>
           )}
