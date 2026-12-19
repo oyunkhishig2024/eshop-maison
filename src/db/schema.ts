@@ -321,8 +321,7 @@ export const ebarimtReceipts = pgTable(
     amountMnt: integer("amount_mnt").notNull(),
     /** eBarimt НӨАТ-ыг мөнгөний нарийвчлалтай буцаадаг (жиш. 16363.64). */
     vatMnt: numeric("vat_mnt", { precision: 14, scale: 2 }),
-    lottery: text("lottery"),
-    qrData: text("qr_data"),
+    // Сугалаа, QR өгөгдлийг Verify.MN-ийн журмаар хадгалахгүй: хэрэглэгчид нэг удаа харуулна.
     issuedAt: at("issued_at"),
     error: text("error"),
     createdAt: createdAt(),
