@@ -20,13 +20,30 @@ const invoice = z.object({
   paidAt: z.iso.datetime({ offset: true }).nullish(),
 });
 
+// eBarimt: lottery, qrData зөвхөн эхний хариунд ирнэ. Албан ёсны журмаар өөрсдөө хадгалахгүй, хэрэглэгчид шууд харуулна.
+const issuedReceipt = z.object({
+  ddtd: z.string().min(1),
+  status: z.string(),
+  amount: z.number(),
+  vat: z.number(),
+  lottery: z.string().nullish(),
+  qrData: z.string().nullish(),
+  date: z.string().nullish(),
+});
+const returnedReceipt = z.object({ ddtd: z.string(), status: z.literal("RETURNED") });
+
 export type CreatedInvoice = z.infer<typeof createdInvoice>;
 export type Invoice = z.infer<typeof invoice>;
+export type IssuedReceipt = z.infer<typeof issuedReceipt>;
 
 export interface VerifyClient {
   /** `body` нь хадгалсан JSON яг тэр чигээрээ: ижил key-гээр давтахад байт нэг бүр ижил байх ёстой. */
   createInvoice(body: string, idempotencyKey: string): Promise<CreatedInvoice>;
   getInvoice(invoiceId: string): Promise<Invoice>;
+  /** eBarimt баримт гаргана. `body` нь хадгалсан JSON яг тэр чигээрээ (ижил key-тэй давтахад). */
+  issueReceipt(body: string, idempotencyKey: string): Promise<IssuedReceipt>;
+  /** Баримтыг бүтнээр нь цуцална. */
+  cancelReceipt(ddtd: string): Promise<void>;
 }
 
 /** status 0 = сүлжээ эсвэл timeout: хүсэлт хүрсэн эсэх тодорхойгүй. */
@@ -97,5 +114,9 @@ export function liveClient(apiKey: string, fetcher: typeof fetch = fetch): Verif
       call(createdInvoice, "/qpay/invoices", 8_000, { method: "POST", body, headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey } }),
     // Callback 3 секундэд хариулах ёстой тул богино.
     getInvoice: (invoiceId) => call(invoice, `/qpay/invoices/${encodeURIComponent(invoiceId)}`, 2_500),
+    // Хэрэглэгчийн хүсэлтийн дотор гардаг тул хэт удаан хүлээхгүй.
+    issueReceipt: (body, idempotencyKey) =>
+      call(issuedReceipt, "/ebarimt/receipts", 10_000, { method: "POST", body, headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey } }),
+    cancelReceipt: async (ddtd) => void (await call(returnedReceipt, `/ebarimt/receipts/${encodeURIComponent(ddtd)}`, 10_000, { method: "DELETE" })),
   };
 }

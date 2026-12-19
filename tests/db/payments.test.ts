@@ -182,6 +182,7 @@ describe.skipIf(!testUrl)("төлбөрийн урсгал", () => {
     const mock = mockClient(store);
     let calls = 0;
     const lossy: VerifyClient = {
+      ...mock,
       getInvoice: mock.getInvoice,
       async createInvoice(body, key) {
         const created = await mock.createInvoice(body, key); // Verify дээр үүссэн ч хариу ирээгүй
@@ -200,6 +201,7 @@ describe.skipIf(!testUrl)("төлбөрийн урсгал", () => {
     const v = await variant(1);
     const user = await buyer(v);
     const busy: VerifyClient = {
+      ...mock,
       getInvoice: mock.getInvoice,
       createInvoice: async () => {
         throw new VerifyError(409, "IDEMPOTENCY_IN_PROGRESS");
@@ -211,6 +213,7 @@ describe.skipIf(!testUrl)("төлбөрийн урсгал", () => {
 
     // Нэг нь амжилттай нээсний дараа нөгөө нь timeout болно.
     const slowLoser: VerifyClient = {
+      ...mock,
       getInvoice: mock.getInvoice,
       createInvoice: async () => {
         await m.pay.openInvoice(payment.id, mock, [0, 0]);
@@ -227,6 +230,7 @@ describe.skipIf(!testUrl)("төлбөрийн урсгал", () => {
     const v = await variant(1);
     const user = await buyer(v);
     const down: VerifyClient = {
+      ...mockClient(new Map()),
       createInvoice: async () => {
         throw new VerifyError(424, "THIRD_PARTY");
       },
@@ -298,7 +302,7 @@ describe.skipIf(!testUrl)("төлбөрийн урсгал", () => {
   it("нэхэмжлэх EXPIRED бол expired; дараа нь төлөгдсөн нь мэдэгдвэл тооцно", async () => {
     const mock = mockClient(new Map());
     const { orderId, payment } = await order(await buyer(await variant(2)), mock);
-    const expired: VerifyClient = { createInvoice: mock.createInvoice, getInvoice: async (invoiceId) => ({ invoiceId, status: "EXPIRED", amount: payment.amountMnt }) };
+    const expired: VerifyClient = { ...mock, createInvoice: mock.createInvoice, getInvoice: async (invoiceId) => ({ invoiceId, status: "EXPIRED", amount: payment.amountMnt }) };
     expect((await m.pay.checkPayment(payment.id, "cron", expired)).status).toBe("expired");
     mock.pay(payment.invoiceId!, payment.amountMnt);
     expect((await m.pay.checkPayment(payment.id, "callback", mock)).status).toBe("paid");

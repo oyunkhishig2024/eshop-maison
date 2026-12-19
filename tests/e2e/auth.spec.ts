@@ -62,13 +62,13 @@ test("эрхгүй хэрэглэгч админ болон бусдын зах�
   await test.step("админ биш бол /admin-аас нүүр рүү", async () => {
     await a.goto("/admin");
     await a.waitForURL((url) => url.pathname === "/");
-    await expect(a.getByText("Админ самбар")).toHaveCount(0);
+    await expect(a.getByRole("heading", { name: "Самбар" })).toHaveCount(0);
   });
 
   await test.step("role өөрчлөлт дахин нэвтрэхгүйгээр шууд үйлчилнэ", async () => {
     await pool.query(`update neon_auth."user" set role = 'admin' where email = $1`, [emails.a]);
     await a.goto("/admin");
-    await expect(a.getByRole("heading", { name: "Админ самбар" })).toBeVisible();
+    await expect(a.getByRole("heading", { name: "Самбар", exact: true })).toBeVisible();
     await pool.query(`update neon_auth."user" set role = 'user' where email = $1`, [emails.a]);
     await a.goto("/admin");
     await a.waitForURL((url) => url.pathname === "/");

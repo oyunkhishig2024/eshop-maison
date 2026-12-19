@@ -39,6 +39,12 @@ export function OrderTotals({ order }: { order: Order }) {
         <dt>Нийт</dt>
         <dd className="tabular-nums">{formatMnt(order.totalMnt)}</dd>
       </div>
+      {order.refundedMnt > 0 && (
+        <div className="flex justify-between">
+          <dt className="text-muted-foreground">Буцаагдсан</dt>
+          <dd className="tabular-nums">−{formatMnt(order.refundedMnt)}</dd>
+        </div>
+      )}
       <div className="text-muted-foreground flex justify-between text-xs">
         <dt>Үүнээс НӨАТ</dt>
         <dd className="tabular-nums">{formatMnt(order.taxMnt)}</dd>

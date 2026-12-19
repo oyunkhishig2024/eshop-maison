@@ -12,6 +12,7 @@ import { env } from "@/lib/env";
 import { isMockPayments, verifyClient } from "@/lib/verifymn";
 import { mockClient } from "@/lib/verifymn/mock";
 import { findCart } from "./cart-data";
+import { syncReceipt, type ReceiptOutcome } from "./ebarimt";
 import { latestPayment, releaseOrder, tryCheckPayment } from "./payments";
 import { placeOrder, placeTestOrder } from "./place-order";
 import { allow } from "./rate-limit";
@@ -80,4 +81,19 @@ export async function createTestOrder(): Promise<CheckoutState> {
   const placed = await placeTestOrder(admin, deps());
   if (!placed.ok) return { error: placed.error };
   redirect(`/checkout/pay/${placed.orderId}`);
+}
+
+/**
+ * Төлсөн хэрэглэгчийн хүсэлтийн дотор eBarimt баримт гаргаж, сугалаа, QR-г шууд буцаана.
+ * Verify.MN-ийн журмаар эдгээрийг хадгалахгүй: зөвхөн энэ хариунд ирнэ.
+ */
+export async function issueMyReceipt(orderId: number): Promise<Pick<ReceiptOutcome, "state" | "lottery" | "qrData">> {
+  const user = await requireUser();
+  const [order] = await db
+    .select({ id: s.orders.id })
+    .from(s.orders)
+    .where(and(eq(s.orders.id, orderIdSchema.parse(orderId)), eq(s.orders.userId, user.id)));
+  if (!order || !(await allow(`receipt:${user.id}`, 10, 600))) return { state: "not_needed" };
+  const { state, lottery, qrData } = await syncReceipt(order.id, { verify: verifyClient() }, "customer");
+  return { state, lottery, qrData };
 }

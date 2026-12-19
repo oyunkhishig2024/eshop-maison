@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { isRetryable, liveClient, VerifyError, withRetry } from "@/lib/verifymn/client";
-import { mockClient } from "@/lib/verifymn/mock";
+import { mockClient, newReceipts } from "@/lib/verifymn/mock";
 import { pathCandidates, signCallback, verifyCallback } from "@/lib/verifymn/signature";
 
 const SECRET = "test-secret";
@@ -72,5 +72,58 @@ describe("Verify.MN client", () => {
     expect((await mock.getInvoice(first.invoiceId)).status).toBe("OPEN");
     mock.pay(first.invoiceId, 500);
     expect(await mock.getInvoice(first.invoiceId)).toMatchObject({ status: "PAID", amount: 500 });
+  });
+});
+
+const receiptReply = { ddtd: "1".padStart(33, "0"), status: "ISSUED", amount: 1000, vat: 90.91, lottery: "AB 12345678", qrData: "qr", date: "2026-10-12 10:00:00" };
+
+describe("eBarimt", () => {
+  it("live client: POST /ebarimt/receipts Idempotency-Key-тэй, DELETE ddtd-ээр", async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(reply(201, receiptReply)).mockResolvedValueOnce(reply(200, { ddtd: receiptReply.ddtd, status: "RETURNED" }));
+    const client = liveClient("vrf_x", fetcher);
+    await expect(client.issueReceipt('{"amount":1000}', "rcp-1")).resolves.toMatchObject({ ddtd: receiptReply.ddtd, lottery: "AB 12345678" });
+    await client.cancelReceipt(receiptReply.ddtd);
+    const [issueCall, cancelCall] = fetcher.mock.calls;
+    expect(issueCall[0]).toBe("https://api.verify.mn/ebarimt/receipts");
+    expect(issueCall[1]).toMatchObject({ method: "POST", body: '{"amount":1000}', headers: { "Idempotency-Key": "rcp-1" } });
+    expect(cancelCall[0]).toBe(`https://api.verify.mn/ebarimt/receipts/${receiptReply.ddtd}`);
+    expect(cancelCall[1]).toMatchObject({ method: "DELETE" });
+  });
+
+  it("424 RESULT_UNKNOWN болон 409 ALREADY_RETURNED-ийг code-оор ялгана", async () => {
+    const client = liveClient("vrf_x", vi.fn().mockResolvedValueOnce(reply(424, { code: "RESULT_UNKNOWN" })).mockResolvedValueOnce(reply(409, { code: "ALREADY_RETURNED" })));
+    await expect(client.issueReceipt("{}", "k")).rejects.toMatchObject({ status: 424, code: "RESULT_UNKNOWN" });
+    await expect(client.cancelReceipt("x")).rejects.toMatchObject({ status: 409, code: "ALREADY_RETURNED" });
+  });
+
+  it("mock: давтан хүсэлтэд lottery, qrData null; өөр агуулгад conflict; байгууллагад lottery үгүй", async () => {
+    const mock = mockClient(new Map(), newReceipts());
+    const first = await mock.issueReceipt('{"amount":5000}', "k1");
+    expect(first.lottery).toBeTruthy();
+    expect(first.qrData).toBeTruthy();
+    const again = await mock.issueReceipt('{"amount":5000}', "k1");
+    expect(again).toMatchObject({ ddtd: first.ddtd, lottery: null, qrData: null });
+    await expect(mock.issueReceipt('{"amount":6000}', "k1")).rejects.toMatchObject({ status: 422, code: "IDEMPOTENCY_CONFLICT" });
+    const org = await mock.issueReceipt('{"amount":5000,"customerRegNo":"1234567"}', "k2");
+    expect(org.lottery).toBeNull();
+  });
+
+  it("mock: цуцлалт нэг л удаа, үл мэдэгдэх ddtd 404", async () => {
+    const mock = mockClient(new Map(), newReceipts());
+    const { ddtd } = await mock.issueReceipt('{"amount":100}', "k");
+    await mock.cancelReceipt(ddtd);
+    await expect(mock.cancelReceipt(ddtd)).rejects.toMatchObject({ status: 409, code: "ALREADY_RETURNED" });
+    await expect(mock.cancelReceipt("nope")).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("mock: RESULT_UNKNOWN (баримт гарсан) — ижил key-ээр дахин илгээхэд шинэ баримт үүсэхгүй", async () => {
+    const receipts = newReceipts();
+    const mock = mockClient(new Map(), receipts);
+    mock.failNext("issue", 424, "RESULT_UNKNOWN", true);
+    await expect(mock.issueReceipt('{"amount":900}', "k")).rejects.toMatchObject({ code: "RESULT_UNKNOWN" });
+    expect(receipts.byDdtd.size).toBe(1);
+    const retry = await mock.issueReceipt('{"amount":900}', "k");
+    expect(receipts.byDdtd.size).toBe(1);
+    expect(retry.lottery).toBeNull();
   });
 });
