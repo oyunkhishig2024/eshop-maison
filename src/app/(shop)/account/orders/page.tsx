@@ -10,12 +10,12 @@ export const metadata: Metadata = { title: "Миний захиалга" };
 
 export default function OrdersPage() {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-12">
+    <>
       <h1 className="font-heading text-4xl font-medium tracking-tight">Миний захиалга</h1>
       <Suspense fallback={<Skeleton className="mt-6 h-40 w-full" />}>
         <Orders />
       </Suspense>
-    </div>
+    </>
   );
 }
 
