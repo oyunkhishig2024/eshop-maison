@@ -144,7 +144,8 @@ export async function syncReceipt(orderId: number, deps: Deps, mode: ReceiptMode
       }
       const age = Date.now() - active.createdAt.getTime();
       if (age > STALE_MS) return { state: "stale" };
-      if (age < RETRY_AFTER_MS) return { state: "pending" };
+      // Админ хүлээхгүй: ижил key-гээр давтах нь аюулгүй (идемпотент). Автомат давталт л богино хүлээлттэй.
+      if (mode !== "admin" && age < RETRY_AFTER_MS) return { state: "pending" };
       const retried = await issue(active, deps.verify);
       if (retried.state !== "issued") return retried;
       continue;

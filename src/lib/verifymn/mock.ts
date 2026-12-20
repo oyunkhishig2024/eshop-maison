@@ -7,6 +7,9 @@ import { VerifyError, type CreatedInvoice, type Invoice, type IssuedReceipt, typ
 type Entry = { key: string; body: string; created: CreatedInvoice; invoice: Invoice };
 export type MockStore = Map<string, Entry>;
 
+// ddtd DB-д unique: process дахин асахад (dev server, тест бүр) өмнөх баримттай давхцахгүйн тулд цагаас эхэлнэ.
+let ddtdSeq = Date.now();
+
 const shared = ((globalThis as { __verifyMock?: MockStore }).__verifyMock ??= new Map());
 
 type Receipt = { body: string; issued: IssuedReceipt; returned: boolean };
@@ -57,7 +60,7 @@ export function mockClient(store: MockStore = shared, receipts: MockReceipts = s
         return { ...same.issued, lottery: null, qrData: null };
       }
       const { amount, customerRegNo } = JSON.parse(body) as { amount: number; customerRegNo?: string };
-      const ddtd = String(receipts.byDdtd.size + 1).padStart(33, "0");
+      const ddtd = String(++ddtdSeq).padStart(33, "0");
       const issued: IssuedReceipt = {
         ddtd,
         status: "ISSUED",

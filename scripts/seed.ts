@@ -10,7 +10,8 @@ import * as s from "../src/db/schema.ts";
 import { categories, customers, districts, products, reviewAuthors, reviewTemplates, type SeedProduct } from "../src/db/seed-data.ts";
 import { EXPRESS_SHIPPING_MNT, FREE_SHIPPING_MNT, STANDARD_SHIPPING_MNT } from "../src/lib/constants.ts";
 
-const production = process.env.VERCEL_ENV === "production";
+// VERIFY_MN_MODE=live бол бодит төлбөртэй орчин гэж үзнэ: .env-ээр production DB руу локалаас ачаалахад ч зохиомол захиалга орохгүй.
+const production = process.env.VERCEL_ENV === "production" || process.env.VERIFY_MN_MODE === "live";
 const reset = process.argv.includes("--reset");
 // Зохиомол review, захиалгыг production-д хэзээ ч оруулахгүй.
 const catalogOnly = production || process.argv.includes("--catalog-only");
@@ -56,7 +57,7 @@ const OFFSET_HOURS = [0, 1, 5, 26, 50, 120];
 async function main() {
   const url = process.env.DATABASE_URL_UNPOOLED;
   if (!url) throw new Error("DATABASE_URL_UNPOOLED алга байна.");
-  if (production && reset) throw new Error("Production дээр --reset хориотой.");
+  if (production && reset) throw new Error("Production (VERCEL_ENV=production эсвэл VERIFY_MN_MODE=live) дээр --reset хориотой.");
   const pool = new Pool({ connectionString: url });
   const db = drizzle({ client: pool, schema: s });
 

@@ -198,8 +198,6 @@ export const orders = pgTable(
     cartHash: text("cart_hash"),
     holdExpiresAt: at("hold_expires_at"),
     ebarimtRecipient: jsonb("ebarimt_recipient").$type<EbarimtRecipient>(),
-    /** Ашиглагдахаа больсон (email_log-оор солигдсон). Хуучин код ажиллаж байхад устгахгүйн тулд дараагийн migration-д хасна. */
-    confirmationSentAt: at("confirmation_sent_at"),
     /** Админы 100₮-ийн бодит туршилт: тайланд орохгүй. */
     isTest: boolean("is_test").notNull().default(false),
     createdAt: createdAt(),

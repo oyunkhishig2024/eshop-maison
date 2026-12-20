@@ -29,6 +29,13 @@
       "when": 1797778768671,
       "tag": "0003_email_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797781935049,
+      "tag": "0004_drop_confirmation_sent_at",
+      "breakpoints": true
     }
   ]
 }
