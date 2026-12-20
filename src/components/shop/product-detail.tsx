@@ -4,6 +4,7 @@ import { MinusIcon, PlayIcon, PlusIcon, TruckIcon } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { AskStylistButton } from "@/components/stylist/ask-stylist";
 import { Button } from "@/components/ui/button";
 import { MAX_QTY, variantOf } from "@/lib/cart";
 import { LOW_STOCK, type Product } from "@/lib/catalog";
@@ -190,8 +191,11 @@ export function ProductHero({ product }: { product: Product }) {
           {stock === 0 ? "Дууссан" : stock <= LOW_STOCK ? `Сүүлийн ${stock} ширхэг үлдлээ` : "Бэлэн байгаа"}
         </p>
 
-        <div className="mt-6">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <CompareToggle slug={product.slug} name={product.name} className="h-9 w-fit border px-3.5 text-sm" />
+          <AskStylistButton prompt={`«${product.name}»-ийг юутай хослуулбал зохих вэ?`} className="h-9 px-3.5 text-sm">
+            Stylist-аас асуух
+          </AskStylistButton>
         </div>
 
         <p className="bg-card mt-8 flex items-center gap-2.5 rounded-xl border p-4 text-sm">

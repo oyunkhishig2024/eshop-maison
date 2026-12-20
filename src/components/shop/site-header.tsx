@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/auth/session";
+import { showMockContent } from "@/lib/mock-content";
 import { NAV_LINKS } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { AccountMenu, AccountMenuFallback, CartButton, MobileMenu, MobileSearch } from "./header-actions";
@@ -25,10 +26,10 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <SearchBox className="ml-auto hidden w-64 xl:block xl:w-72" />
+        <SearchBox visual={showMockContent} className="ml-auto hidden w-64 xl:block xl:w-72" />
 
         <div className="ml-auto flex items-center gap-0.5 xl:ml-0">
-          <MobileSearch />
+          <MobileSearch visual={showMockContent} />
           <Link href="/wishlist" aria-label="Хадгалсан бараа" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "hidden sm:inline-flex")}>
             <HeartIcon />
           </Link>

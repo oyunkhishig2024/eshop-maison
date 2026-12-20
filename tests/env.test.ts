@@ -43,6 +43,12 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...production, VERIFY_MN_MODE: "mock" })).toThrow(/mock горим/);
   });
 
+  it("production-д mock stylist-ийг татгалзаж, хөгжүүлэлтэд зөвшөөрнө", () => {
+    expect(() => parseEnv({ ...production, STYLIST_MODE: "mock" })).toThrow(/STYLIST_MODE/);
+    expect(parseEnv({ ...core, STYLIST_MODE: "mock" }).STYLIST_MODE).toBe("mock");
+    expect(parseEnv(core).STYLIST_MODE).toBe("live");
+  });
+
   it("live горимд Verify.MN түлхүүр шаардана", () => {
     expect(() => parseEnv({ ...core, VERIFY_MN_MODE: "live" })).toThrow(/VERIFY_MN_API_KEY/);
   });

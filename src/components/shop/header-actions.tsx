@@ -49,7 +49,7 @@ export function MobileMenu() {
   );
 }
 
-export function MobileSearch() {
+export function MobileSearch({ visual }: { visual?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -58,7 +58,7 @@ export function MobileSearch() {
       </SheetTrigger>
       <SheetContent side="top" className="max-h-[85svh] overflow-y-auto p-4 pt-12">
         <SheetTitle className="sr-only">Хайх</SheetTitle>
-        <SearchBox inline autoFocus onDone={() => setOpen(false)} />
+        <SearchBox inline autoFocus visual={visual} onDone={() => setOpen(false)} />
       </SheetContent>
     </Sheet>
   );

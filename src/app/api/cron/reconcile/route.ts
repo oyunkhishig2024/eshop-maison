@@ -6,6 +6,7 @@ import { verifyClient } from "@/lib/verifymn";
 import { reconcileReceipts } from "@/server/ebarimt";
 import { reconcile } from "@/server/payments";
 import { clearOldRateLimits } from "@/server/rate-limit";
+import { clearOldAiUsage } from "@/server/stylist-credits";
 
 export const maxDuration = 60;
 
@@ -22,6 +23,7 @@ export async function GET(request: NextRequest) {
   const result = await reconcile(verify);
   const receipts = env.EBARIMT_ENABLED ? await reconcileReceipts({ verify, enabled: true }) : null;
   await clearOldRateLimits();
+  await clearOldAiUsage();
   if (result.stockChanged) revalidateTag("products", "max");
   return Response.json({ ...result, receipts });
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowRightIcon, SearchIcon } from "lucide-react";
+import { ArrowRightIcon, ScanSearchIcon, SearchIcon, SparklesIcon } from "lucide-react";
 import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { searchItems, toSearchItem } from "@/lib/catalog";
+import { useStylist } from "@/components/stylist/stylist-provider";
 import { cn, formatMnt } from "@/lib/utils";
 import { useCatalog } from "./store";
 
@@ -18,8 +19,9 @@ const heading = "px-2.5 pt-1 pb-2 text-[0.7rem] tracking-wider text-muted-foregr
  * Header-ийн хайлт, бичих явцад санал гаргана (combobox). `inline` нь mobile sheet дотор панелийг урсгалд нь зурна.
  * Илгээхэд /products?q=… руу очно.
  */
-export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: boolean; autoFocus?: boolean; onDone?: () => void; className?: string }) {
+export function SearchBox({ inline, autoFocus, onDone, className, visual }: { inline?: boolean; autoFocus?: boolean; onDone?: () => void; className?: string; visual?: boolean }) {
   const id = useId();
+  const { enabled: stylist, ask } = useStylist();
   const { products, categories } = useCatalog();
   const index = useMemo(() => products.map(toSearchItem), [products]);
   const [q, setQ] = useState("");
@@ -29,7 +31,8 @@ export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: b
   const term = q.trim();
   const productHits = term ? searchItems(term, index).slice(0, 5) : [];
   const categoryHits = term ? categories.filter((c) => c.name.toLocaleLowerCase("mn").includes(term.toLocaleLowerCase("mn"))) : [];
-  const count = term ? productHits.length + categoryHits.length + 1 : POPULAR.length;
+  const tools = Number(stylist) + Number(!!visual);
+  const count = term ? productHits.length + categoryHits.length + 1 : POPULAR.length + tools;
   const open = inline || focused;
 
   const done = () => {
@@ -155,6 +158,28 @@ export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: b
                   </Link>
                 ))}
               </div>
+              {tools > 0 && (
+                <div className="mt-3 border-t pt-3">
+                  {stylist && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        done();
+                        ask();
+                      }}
+                      className={row}
+                      {...option()}
+                    >
+                      <SparklesIcon className="text-caramel size-4" /> Stylist-аас асуух
+                    </button>
+                  )}
+                  {visual && (
+                    <Link href="/visual-search" onClick={done} className={row} {...option()}>
+                      <ScanSearchIcon className="text-caramel size-4" /> Зургаар хайх
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

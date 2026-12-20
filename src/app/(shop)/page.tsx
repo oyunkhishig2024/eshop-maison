@@ -4,12 +4,14 @@ import Link from "next/link";
 import { HeroScroll } from "@/components/shop/hero-scroll";
 import { ProductCard } from "@/components/shop/product-card";
 import { Eyebrow, SectionHeading } from "@/components/shop/section-heading";
+import { AskStylistButton } from "@/components/stylist/ask-stylist";
 import { buttonVariants } from "@/components/ui/button";
 import { EXPRESS_SHIPPING_MNT, FREE_SHIPPING_MNT, GIFTS_UNDER_MNT } from "@/lib/constants";
 import { showMockContent } from "@/lib/mock-content";
 import { GIFTS_HREF } from "@/lib/nav";
 import { cn, formatMnt } from "@/lib/utils";
 import { getCatalog } from "@/server/catalog";
+import { stylistMode } from "@/server/stylist-mode";
 
 const PERKS = [
   { icon: TruckIcon, title: "Үнэгүй хүргэлт", text: `${formatMnt(FREE_SHIPPING_MNT)}-өөс дээш захиалгад` },
@@ -28,6 +30,7 @@ const TESTIMONIALS = [
 export default async function Home() {
   const { products, categories } = await getCatalog();
   const featured = products.slice(0, 4);
+  const giftSample = products.find((p) => p.priceMnt <= GIFTS_UNDER_MNT && p.stock > 0);
   const hero = products.find((p) => p.slug === "pleated-linen-table-lamp") ?? products[0]; // hero зураг дээрх гэрэл
   return (
     <div className="space-y-24 md:space-y-32">
@@ -133,6 +136,39 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {stylistMode() && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="bg-card grid items-center gap-10 rounded-3xl border p-8 sm:p-12 lg:grid-cols-2 lg:gap-16 lg:p-16">
+            <div className="space-y-6">
+              <Eyebrow>AI stylist</Eyebrow>
+              <h2 className="font-heading text-4xl leading-tight font-medium tracking-tight text-balance lg:text-5xl">
+                Юу хайхаа мэдэхгүй байна уу? <em className="font-normal">Асуугаарай.</em>
+              </h2>
+              <p className="text-muted-foreground max-w-md text-pretty">Бэлгийн санаа, өрөөнд тохирох эдлэл, хэмжээ өнгөний сонголт, захиалгын мэдээлэл. Өдөрт 3 мессеж үнэгүй.</p>
+              <AskStylistButton variant="default" className="h-12 px-7">
+                Stylist-тэй ярилцах
+              </AskStylistButton>
+            </div>
+            {/* Статик жишээ яриа: бодит чат биш */}
+            <div className="bg-background space-y-3 rounded-2xl border p-5 text-sm" aria-hidden>
+              <p className="bg-primary text-primary-foreground ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5">{formatMnt(GIFTS_UNDER_MNT)} хүртэл, найздаа бэлэг хайж байна</p>
+              <p className="bg-secondary w-fit max-w-[85%] rounded-2xl rounded-bl-md px-4 py-2.5">Энэ үнэд багтах, өдөр тутам хэрэглэж болох нэг эдлэлийг санал болгоё.</p>
+              {giftSample && (
+                <div className="bg-card flex items-center gap-3 rounded-xl border p-2.5">
+                  <Image src={giftSample.image} alt="" width={64} height={64} className="bg-muted size-16 shrink-0 rounded-lg object-cover" />
+                  <div>
+                    <p className="font-medium">{giftSample.name}</p>
+                    <p className="text-muted-foreground text-xs">
+                      {giftSample.categoryName} · {formatMnt(giftSample.priceMnt)}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {showMockContent && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6">

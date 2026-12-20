@@ -20,6 +20,8 @@ const shape = z.object({
   CRON_SECRET: z.string().min(16).optional(),
   EBARIMT_ENABLED: flag,
   SHOW_MOCK_AI: flag,
+  // live: OpenAI + Fingerprint. mock: түлхүүргүй, бэлэн хариулттай (хөгжүүлэлт, e2e). production-д хориотой.
+  STYLIST_MODE: z.enum(["live", "mock"]).default("live"),
 
   // Интеграцууд: хөгжүүлэлтэд заавал биш, production-д заавал.
   NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT: z.url().optional(),
@@ -58,6 +60,7 @@ const schema = shape.superRefine((env, ctx) => {
   if (env.VERIFY_MN_MODE === "live") missing(requiredWhenLive, "VERIFY_MN_MODE=live үед заавал");
   if (env.VERCEL_ENV !== "production") return;
   if (env.VERIFY_MN_MODE !== "live") ctx.addIssue({ code: "custom", path: ["VERIFY_MN_MODE"], message: "mock горим production-д хориотой" });
+  if (env.STYLIST_MODE !== "live") ctx.addIssue({ code: "custom", path: ["STYLIST_MODE"], message: "mock горим production-д хориотой" });
   missing(requiredInProduction, "production-д заавал");
 });
 
