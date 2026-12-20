@@ -6,6 +6,21 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Product images uploaded from the admin editor are served by ImageKit.
   images: { remotePatterns: [new URL("https://ik.imagekit.io/**")] },
+  // Content-Security-Policy ороогүй: Fingerprint, ImageKit, hls видео, inline script-тэй нягт тохируулах (nonce) шаардлагатай тул тусад нь.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

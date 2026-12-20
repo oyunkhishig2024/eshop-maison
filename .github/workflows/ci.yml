@@ -13,6 +13,19 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Throwaway Postgres for tests/db (payments, refunds, email outbox, concurrency). Never a real database.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     # Placeholders only: they satisfy env validation and connect to nothing.
     env:
       NEXT_TELEMETRY_DISABLED: "1"
@@ -31,7 +44,21 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # neon_auth is owned by Neon Auth, so the CI database gets a minimal stand-in (.github/ci/db-setup.sql), never the real thing.
+      - name: Prepare test database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          U=postgresql://postgres@localhost:5432/postgres
+          psql "$U" -v ON_ERROR_STOP=1 -q -f .github/ci/db-setup.sql
+          for f in drizzle/0*.sql; do psql "$U" -v ON_ERROR_STOP=1 -q -f "$f"; done
+          psql "$U" -v ON_ERROR_STOP=1 -q -f .github/ci/db-seed.sql
+      # The Neon driver only speaks WebSocket; this bridges it to the plain Postgres above.
+      - name: Start WebSocket bridge
+        run: node scripts/ci/ws-proxy.mjs &
       - run: npm test
+        env:
+          DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/postgres
       # Catalog pages read the database while prerendering and CI has none, so only compile here.
       # A full `npm run build` still has to run where a database is available.
       - run: npx next build --experimental-build-mode compile

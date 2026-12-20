@@ -34,7 +34,7 @@ describe.skipIf(!testUrl)("барааны хадгалалт", () => {
 
   const variant = (sku: string, over: Partial<SaveInput["variants"][number]> = {}) => ({ sku: `${sku}-${run}`, color: null, size: null, priceMnt: 1000, compareAtMnt: null, stock: 5, lowStockThreshold: 5, ...over });
   const input = (slug: string, over: Partial<SaveInput> = {}): SaveInput => ({
-    name: "Тест", slug: `${slug}-${run}`, description: "", highlights: [], categoryId, brand: "", tags: [], specs: [], colors: [], status: "draft", seoTitle: null, seoDescription: null, media: [], variants: [variant("A")], ...over,
+    name: "Тест", slug: `${slug}-${run}`, description: "", highlights: [], categoryId, brand: "", tags: [], specs: [], colors: [], status: "draft", seoTitle: null, seoDescription: null, media: [], variants: [variant("A", { sku: `A-${slug}-${run}` })], ...over,
   });
   async function create(slug: string, over: Partial<SaveInput> = {}) {
     const r = await m.save.saveProduct(input(slug, over));
@@ -45,14 +45,14 @@ describe.skipIf(!testUrl)("барааны хадгалалт", () => {
   const stocks = async (id: number) => Object.fromEntries((await m.db.select().from(m.s.productVariants).where(eq(m.s.productVariants.productId, id))).map((v) => [v.sku.split("-")[0], v.stock]));
 
   it("шинээр үүсгэж, зураг/хувилбарын дарааллыг хадгална", async () => {
-    const r = await create("order", { media: [{ type: "image", url: "/images/b.jpg", alt: "B" }, { type: "image", url: "/images/a.jpg", alt: "A" }], variants: [variant("X"), variant("Y")] });
+    const r = await create("order", { media: [{ type: "image", url: "/images/b.jpg", alt: "B" }, { type: "image", url: "/images/a.jpg", alt: "A" }], variants: [variant("X", { size: "S" }), variant("Y", { size: "M" })] });
     const media = await m.db.select().from(m.s.productMedia).where(eq(m.s.productMedia.productId, r.id)).orderBy(m.s.productMedia.position);
     expect(media.map((x) => x.alt)).toEqual(["B", "A"]);
     expect(r.variants.map((v) => v.sku.split("-")[0])).toEqual(["X", "Y"]);
   });
 
   it("slug, SKU давхцвал татгалзаж, юу ч хадгалахгүй", async () => {
-    await create("dup");
+    await create("dup", { variants: [variant("A")] });
     expect(await m.save.saveProduct(input("dup", { variants: [variant("Z")] }))).toMatchObject({ ok: false, error: expect.stringContaining("slug") });
     expect(await m.save.saveProduct(input("dup2", { variants: [variant("A")] }))).toMatchObject({ ok: false, error: expect.stringContaining("SKU") });
     expect(await m.db.select().from(m.s.products).where(eq(m.s.products.slug, `dup2-${run}`))).toHaveLength(0);
@@ -69,7 +69,7 @@ describe.skipIf(!testUrl)("барааны хадгалалт", () => {
     const r = await create("cas");
     const [v] = r.variants;
     const [row] = await m.db.select().from(m.s.productVariants).where(eq(m.s.productVariants.id, v.id));
-    const edit = (over: Partial<SaveInput["variants"][number]>): SaveInput => ({ ...input("cas"), id: r.id, version: r.version, variants: [{ ...variant("A"), id: v.id, expectedStock: 5, ...over }] });
+    const edit = (over: Partial<SaveInput["variants"][number]>): SaveInput => ({ ...input("cas"), id: r.id, version: r.version, variants: [{ ...variant("A", { sku: v.sku }), id: v.id, expectedStock: 5, ...over }] });
 
     // хэн нэгэн 2 ширхэг худалдан авлаа (hold) → 3
     await m.db.update(m.s.productVariants).set({ stock: 3 }).where(eq(m.s.productVariants.id, row.id));
@@ -83,7 +83,7 @@ describe.skipIf(!testUrl)("барааны хадгалалт", () => {
   });
 
   it("захиалгад орсон хувилбарыг устгахгүй, орээгүйг устгана", async () => {
-    const r = await create("del", { variants: [variant("K"), variant("D")] });
+    const r = await create("del", { variants: [variant("K", { size: "S" }), variant("D", { size: "M" })] });
     const [keep, drop] = r.variants;
     const { db, s } = m;
     const [order] = await db.insert(s.orders).values({ email: "t@example.com", phone: "99112233", subtotalMnt: 1000, totalMnt: 1000, shippingAddress: { name: "T", phone: "1", city: "УБ", district: "", khoroo: "", detail: "" }, isTest: true }).returning({ id: s.orders.id });
@@ -93,6 +93,7 @@ describe.skipIf(!testUrl)("барааны хадгалалт", () => {
     await db.delete(s.orderItems).where(eq(s.orderItems.orderId, order.id));
     expect(await m.save.saveProduct(onlyKeep())).toMatchObject({ ok: true });
     expect(Object.keys(await stocks(r.id))).toEqual(["K"]);
+    await db.delete(s.orders).where(eq(s.orders.id, order.id)); // afterAll захиалгыг order_items-ээр олдог тул энд өөрөө цэвэрлэнэ
   });
 
   it("хоёр хувилбарын өнгө/хэмжээг солихдоо unique зөрчихгүй", async () => {

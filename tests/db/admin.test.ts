@@ -144,7 +144,7 @@ describe.skipIf(!testUrl)("админ: төлөв, буцаалт, нөөц, eBa
     expect(await refund(id, 151_001, "x1")).toMatchObject({ ok: false });
     expect(await refund(id, 0, "x2")).toMatchObject({ ok: false });
     expect(await refund(id, 50_000, "x3")).toMatchObject({ ok: true, status: "partially_refunded" });
-    expect(await refund(id, 100_002, "x4")).toMatchObject({ ok: false });
+    expect(await refund(id, 101_001, "x4")).toMatchObject({ ok: false });
     expect(await refund(id, 101_000, "x5")).toMatchObject({ ok: true, status: "refunded" });
     expect(await orderOf(id)).toMatchObject({ status: "refunded", refundedMnt: 151_000 });
     expect(await refund(id, 1, "x6")).toMatchObject({ ok: false });
