@@ -3,6 +3,10 @@ import { defineConfig } from "@playwright/test";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
+// Stylist: OpenAI, Fingerprint-гүй mock горим (production-д хориотой). Build-ийг scripts/e2e.mjs мөн ингэж хийнэ.
+process.env.STYLIST_MODE = "mock";
+process.env.SHOW_MOCK_AI = "true";
+
 const PORT = 3100;
 
 export default defineConfig({

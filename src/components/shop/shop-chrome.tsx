@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { StylistProvider } from "@/components/stylist/stylist-provider";
+import { stylistMode } from "@/server/stylist-mode";
 import { getCatalog } from "@/server/catalog";
 import { CartSheet } from "./cart";
 import { CompareTray } from "./compare";
@@ -12,15 +14,17 @@ export async function ShopChrome({ children }: { children: React.ReactNode }) {
   // Идэвхтэй каталог бүхэлдээ client рүү очно (шууд хайлт, сагс, харьцуулалт). Хэдэн зуун бараанаас хэтэрвэл server талд шилжүүлнэ.
   return (
     <StoreProvider catalog={await getCatalog()}>
-      <SessionStore />
-      <SiteHeader />
-      {children}
-      <SiteFooter />
-      <CartSheet />
-      {/* usePathname: зарим route path-аа зөвхөн хүсэлтийн үед мэднэ */}
-      <Suspense>
-        <CompareTray />
-      </Suspense>
+      <StylistProvider mode={stylistMode()}>
+        <SessionStore />
+        <SiteHeader />
+        {children}
+        <SiteFooter />
+        <CartSheet />
+        {/* usePathname: зарим route path-аа зөвхөн хүсэлтийн үед мэднэ */}
+        <Suspense>
+          <CompareTray />
+        </Suspense>
+      </StylistProvider>
     </StoreProvider>
   );
 }

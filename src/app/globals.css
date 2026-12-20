@@ -135,6 +135,6 @@
 }
 /* Visual search "scanning" sweep */
 @keyframes scan {
-  from { transform: translateY(-100%); }
-  to { transform: translateY(300%); }
+  from { top: 0; }
+  to { top: calc(100% - 2px); }
 }
