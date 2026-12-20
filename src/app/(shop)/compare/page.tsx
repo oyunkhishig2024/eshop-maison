@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CompareView } from "@/components/shop/compare";
 import { showMockContent } from "@/lib/mock-content";
 
-export const metadata: Metadata = { title: "Харьцуулах" };
+export const metadata: Metadata = { title: "Харьцуулах", robots: { index: false } };
 
 export default function ComparePage() {
   return (

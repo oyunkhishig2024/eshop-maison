@@ -57,6 +57,8 @@ export type Product = {
   highlights: string[];
   specs: [label: string, value: string][];
   variants: Variant[];
+  seoTitle?: string;
+  seoDescription?: string;
 };
 
 export type Category = { id: number; slug: string; name: string; image: string; blurb: string; count: number };

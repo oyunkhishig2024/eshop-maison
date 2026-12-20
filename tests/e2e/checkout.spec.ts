@@ -91,6 +91,11 @@ test("зочныг checkout-оос нэвтрэх рүү; нэвтрээд за�
 
   await buyer.goto("/account/orders");
   await expect(buyer.getByRole("link", { name: new RegExp(`ORD-${paidOrder}.*Төлөгдсөн.*151,000₮`) })).toBeVisible();
+
+  // Төлбөрийн баталгаажуулалттай хамт нэг л баталгаажуулах и-мэйл дараалалд орно (callback, polling, success хуудас зэрэг дуудсан ч).
+  // @example.com хаяг руу бодитоор илгээхгүй: "skipped".
+  const mails = (await pool.query<{ kind: string; ref: string; status: string }>("select kind, ref, status from email_log where order_id = $1 order by id", [paidOrder])).rows;
+  expect(mails).toEqual([{ kind: "confirmation", ref: `order:${paidOrder}`, status: "skipped" }]);
 });
 
 test("цуцлахад нөөц буцаж, сагс хэвээр; төлөөгүй оролдлого жагсаалтад үлдэхгүй", async () => {
@@ -101,6 +106,8 @@ test("цуцлахад нөөц буцаж, сагс хэвээр; төлөөг�
   expect(await stockOf(mugSku)).toBe(before - 1);
   await buyer.getByRole("button", { name: "Захиалга цуцлах" }).click();
   await expect(heading(buyer, "Захиалга цуцлагдлаа")).toBeVisible();
+  // Төлөөгүй, цуцалсан захиалгад и-мэйл үүсэхгүй
+  expect((await pool.query("select 1 from email_log where order_id = $1", [orderId])).rowCount).toBe(0);
   expect(await stockOf(mugSku)).toBe(before);
   await expect(bagButton(buyer, 1)).toBeVisible();
   await buyer.goto("/account/orders");

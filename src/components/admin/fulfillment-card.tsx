@@ -62,7 +62,7 @@ export function FulfillmentCard({ orderId, next, shipped, carrier, trackingNumbe
           </Button>
         )}
       </div>
-      {step && <p className="text-muted-foreground text-xs">{step.hint} Төлөвийг зөвхөн нэг алхмаар урагшлуулна. Хэрэглэгчид и-мэйл явуулахгүй (и-мэйлийг 9-р үед нэмнэ).</p>}
+      {step && <p className="text-muted-foreground text-xs">{step.hint} Төлөвийг зөвхөн нэг алхмаар урагшлуулна. «Хүргэлтэд гарсан», «Хүргэгдсэн» болгоход хэрэглэгчид и-мэйл автоматаар явна.</p>}
     </section>
   );
 }

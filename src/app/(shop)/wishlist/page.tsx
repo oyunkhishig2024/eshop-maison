@@ -4,7 +4,7 @@ import { WishlistGrid } from "@/components/account/wishlist-grid";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/session";
 
-export const metadata: Metadata = { title: "Хадгалсан бараа" };
+export const metadata: Metadata = { title: "Хадгалсан бараа", robots: { index: false } };
 
 export default function WishlistPage() {
   return (

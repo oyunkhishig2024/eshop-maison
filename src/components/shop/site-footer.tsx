@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { STORE_NAME } from "@/lib/constants";
+import { LEGAL_DOCS, LEGAL_SLUGS } from "@/lib/legal";
 import { NAV_LINKS } from "@/lib/nav";
 import { Logo } from "./logo";
 
-// Тусламж, нөхцөлийн багана 9-р үед legal хуудсуудтай хамт орно.
 const COLUMNS = [
   { title: "Дэлгүүр", links: NAV_LINKS },
   {
@@ -15,13 +15,14 @@ const COLUMNS = [
       { href: "/cart", label: "Сагс" },
     ],
   },
+  { title: "Тусламж, нөхцөл", links: LEGAL_SLUGS.map((s) => ({ href: `/legal/${s}`, label: LEGAL_DOCS[s].title })) },
 ];
 
 // `dark` class нь footer-ийг хоёр theme-д хоёуланд нь бараан байлгана.
 export function SiteFooter() {
   return (
     <footer className="dark bg-background text-foreground mt-24 border-t">
-      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 md:grid-cols-[1.4fr_repeat(2,1fr)]">
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:grid-cols-2 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="space-y-4">
           <Logo />
           <p className="text-muted-foreground max-w-xs text-sm">Тавилга, керамик, нэхмэл эдлэл, ноосон хувцас. Амьдралд удаан үлдэхээр сонгосон.</p>

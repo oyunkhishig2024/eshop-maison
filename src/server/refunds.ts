@@ -5,6 +5,7 @@ import * as s from "@/db/schema";
 import { canRefund, checkRefundAmount, refundStatus } from "@/lib/order-state";
 import { ORDER_STATUS_LABEL } from "@/lib/orders";
 import { formatMnt } from "@/lib/utils";
+import { enqueueEmail, kickEmails } from "./email";
 import { isUniqueViolation } from "./pg-errors";
 
 // Буцаалтын БҮРТГЭЛ. Мөнгийг админ банкаар өөрөө шилжүүлнэ; Verify.MN, QPay буцаалт хийдэггүй.
@@ -25,7 +26,7 @@ class Refusal extends Error {}
 
 export async function refundOrder(admin: { name: string }, input: RefundInput): Promise<RefundResult> {
   try {
-    return await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       const [order] = await tx.select().from(s.orders).where(eq(s.orders.id, input.orderId)).for("update");
       if (!order) throw new Refusal("Захиалга олдсонгүй.");
 
@@ -49,7 +50,7 @@ export async function refundOrder(admin: { name: string }, input: RefundInput): 
         return { item, qty };
       }).sort((a, b) => (a.item.variantId ?? 0) - (b.item.variantId ?? 0));
 
-      await tx.insert(s.refunds).values({ orderId: order.id, amountMnt: input.amountMnt, reason: input.reason, method: input.method, bankReference: input.bankReference, createdBy: admin.name });
+      const [refund] = await tx.insert(s.refunds).values({ orderId: order.id, amountMnt: input.amountMnt, reason: input.reason, method: input.method, bankReference: input.bankReference, createdBy: admin.name }).returning({ id: s.refunds.id });
       const refundedMnt = order.refundedMnt + input.amountMnt;
       const status = refundStatus(order.totalMnt, refundedMnt);
       await tx.update(s.orders).set({ status, refundedMnt, updatedAt: new Date() }).where(eq(s.orders.id, order.id));
@@ -62,8 +63,11 @@ export async function refundOrder(admin: { name: string }, input: RefundInput): 
       const restocked = restock.reduce((n, r) => n + r.qty, 0);
       const note = [`Буцаалт ${formatMnt(input.amountMnt)}`, input.bankReference, restocked ? `${restocked} ширхэг нөөцөд буцав` : null].filter(Boolean).join(" · ");
       await tx.insert(s.orderEvents).values({ orderId: order.id, status, note, actor: admin.name });
+      await enqueueEmail(tx, { kind: "refunded", ref: `refund:${refund.id}`, orderId: order.id });
       return { ok: true as const, status, stockChanged: restocked > 0 };
     });
+    kickEmails();
+    return result;
   } catch (e) {
     if (e instanceof Refusal) return { ok: false, error: e.message };
     if (isUniqueViolation(e)) return { ok: false, error: "Энэ гүйлгээний дугаар өөр буцаалтад бүртгэгдсэн байна." };

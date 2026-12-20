@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { isAuthError } from "@neon/auth/next";
+import { LegalConsent } from "@/components/shop/legal-consent";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -134,6 +135,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         <Button type="submit" className="h-12 w-full rounded-full" disabled={pending !== null}>
           {pending === "email" ? (signUp ? "Бүртгэж байна…" : "Нэвтэрч байна…") : signUp ? "Бүртгүүлэх" : "Нэвтрэх"}
         </Button>
+        {signUp && <LegalConsent action="Бүртгүүлэх" />}
       </form>
 
       <p className="text-center text-sm text-muted-foreground">

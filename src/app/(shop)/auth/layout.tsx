@@ -1,6 +1,9 @@
 import { ShoppingBagIcon } from "lucide-react";
+import type { Metadata } from "next";
 import Image from "next/image";
 import { Logo } from "@/components/shop/logo";
+
+export const metadata: Metadata = { robots: { index: false } };
 
 export default function AuthLayout({ children }: LayoutProps<"/auth">) {
   return (

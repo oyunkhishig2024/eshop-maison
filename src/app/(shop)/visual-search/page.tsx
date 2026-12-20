@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { VisualSearch } from "@/components/shop/visual-search";
 import { showMockContent } from "@/lib/mock-content";
 
-export const metadata: Metadata = { title: "Зургаар хайх" };
+export const metadata: Metadata = { title: "Зургаар хайх", robots: { index: false } };
 
 export default function VisualSearchPage() {
   // Бодит зураг таних биш, жишээ: production-д байхгүй.

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import * as s from "@/db/schema";
 import type { PaymentEventSource, PaymentStatus } from "@/db/schema";
 import { isOperatorError, VerifyError, withRetry, type VerifyClient } from "@/lib/verifymn/client";
+import { enqueueEmail, kickEmails } from "./email";
 
 // Төлбөр → захиалгын төлөв. Шилжилт бүр мөрийн lock эсвэл нөхцөлт UPDATE-тэй тул callback, polling, cron
 // зэрэг, давтан дуудсан ч нэг л удаа биелнэ. Next-ийн API энд хэрэглэхгүй: cache-ийг дуудагч шинэчилнэ.
@@ -76,9 +77,16 @@ function markPaid(paymentId: number, paidAt: Date): Promise<Settled> {
       await tx.update(s.orders).set({ status: "paid", holdExpiresAt: null, paymentMethod: "QPay", updatedAt: new Date() }).where(eq(s.orders.id, order.id));
       await tx.insert(s.orderEvents).values({ orderId: order.id, status: "paid", actor: "Verify.MN", note: late ? "Хожуу төлбөр: нөөцийг дахин авлаа" : null });
       if (order.userId) await removeBought(tx, order.userId, order.id);
+      // И-мэйл нь төлбөртэй ИЖИЛ transaction-д дараалалд орно: төлөгдсөн бол заавал илгээгдэнэ, төлөгдөөгүй бол хэзээ ч үгүй.
+      await enqueueEmail(tx, { kind: "confirmation", ref: `order:${order.id}`, orderId: order.id });
+      // Бага үлдэгдлийн мэдэгдэл зөвхөн төлөгдсөн захиалгаас (орхигдсон checkout-оос биш).
+      const low = await tx.execute(sql`select 1 from order_items i join product_variants v on v.id = i.variant_id
+        where i.order_id = ${order.id} and v.stock <= v.low_stock_threshold limit 1`);
+      if (low.rows.length) await enqueueEmail(tx, { kind: "low_stock", ref: `order:${order.id}`, orderId: order.id });
     } else {
       const note = "Төлбөр орсон ч нөөц хүрэлцэхгүй: буцаалт шаардлагатай";
       await tx.insert(s.orderEvents).values({ orderId: order.id, status: order.status, actor: "Verify.MN", note });
+      await enqueueEmail(tx, { kind: "refund_needed", ref: `payment:${payment.id}`, orderId: order.id });
       console.error(`[urgent] payment ${payment.id}: order ${order.id} was paid but needs a refund`);
     }
     await tx.update(s.payments).set({ status, paidAt, error: null, updatedAt: new Date() }).where(eq(s.payments.id, payment.id));
@@ -111,11 +119,14 @@ export async function checkPayment(paymentId: number, source: PaymentEventSource
       const error = `Дүн зөрсөн: нэхэмжлэх ${invoice.amount}₮, захиалга ${order.totalMnt}₮`;
       await db.update(s.payments).set({ status: "amount_mismatch", error, updatedAt: new Date() }).where(eq(s.payments.id, payment.id));
       await log("amount_mismatch", error);
+      await enqueueEmail(db, { kind: "amount_mismatch", ref: `payment:${payment.id}`, orderId: payment.orderId });
+      kickEmails();
       console.error(`[urgent] payment ${payment.id}: amount mismatch`);
       return { status: "amount_mismatch", stockChanged: false };
     }
     const settled = await markPaid(payment.id, invoice.paidAt ? new Date(invoice.paidAt) : new Date());
     await log(settled.status);
+    kickEmails();
     return settled;
   }
   if (invoice.status === "EXPIRED" && payment.status === "open") {
@@ -174,6 +185,11 @@ export async function openInvoice(paymentId: number, verify: VerifyClient, delay
       if (row) await releaseIn(tx, payment.orderId, "Нэхэмжлэх үүсгэж чадсангүй", "Систем");
       return !!row;
     });
+    if (failed && isOperatorError(e.code)) {
+      // Тохиргоо, үлдэгдлийн алдаа: админд өдөрт нэг удаа (код бүрээр) мэдэгдэнэ.
+      await enqueueEmail(db, { kind: "invoice_failed", ref: `${e.code}:${new Date().toISOString().slice(0, 10)}` });
+      kickEmails();
+    }
     return failed ? { ok: false, code: e.code } : { ok: true };
   }
 }
