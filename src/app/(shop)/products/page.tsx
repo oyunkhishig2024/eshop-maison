@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ListingSkeleton, ProductListing } from "@/components/shop/product-listing";
 
-export const metadata: Metadata = { title: "Бүх бараа" };
+// Шүүлтүүр, эрэмбэтэй URL-ууд нэг хуудас гэж тооцогдоно.
+export const metadata: Metadata = { title: "Бүх бараа", description: "Тавилга, керамик, нэхмэл эдлэл, ноосон хувцас.", alternates: { canonical: "/products" } };
 
 export default function ProductsPage({ searchParams }: PageProps<"/products">) {
   return (

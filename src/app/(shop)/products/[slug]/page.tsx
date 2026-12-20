@@ -7,6 +7,8 @@ import { ProductCard, Stars } from "@/components/shop/product-card";
 import { ProductHero } from "@/components/shop/product-detail";
 import { SectionHeading } from "@/components/shop/section-heading";
 import { Skeleton } from "@/components/ui/skeleton";
+import { JsonLd } from "@/components/shop/json-ld";
+import { productJsonLd } from "@/lib/seo";
 import { showMockContent } from "@/lib/mock-content";
 import { formatDate } from "@/lib/utils";
 import { getCatalog, getProduct, getProductReviews } from "@/server/catalog";
@@ -19,7 +21,16 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const product = await getProduct((await params).slug);
-  return product ? { title: product.name, description: product.description, openGraph: { images: [product.image] } } : {};
+  if (!product) return {};
+  const title = product.seoTitle || product.name;
+  const description = product.seoDescription || product.description;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: { type: "website", title, description, url: `/products/${product.slug}`, images: [{ url: product.image, alt: product.name }] },
+    twitter: { card: "summary_large_image", title, description, images: [product.image] },
+  };
 }
 
 // params-ийг <Suspense> дотор уншина: шилжилт шууд харагдана, мэдэгдэж буй slug-ууд prerender хийгдэнэ.
@@ -56,6 +67,7 @@ async function ProductContent({ params }: { params: PageProps<"/products/[slug]"
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+      <JsonLd data={productJsonLd(product, reviews.length > 0)} />
       <nav aria-label="Замчлал" className="text-muted-foreground mb-8 text-xs">
         <Link href="/products" className="hover:text-foreground">
           Дэлгүүр

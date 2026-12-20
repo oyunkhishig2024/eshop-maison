@@ -5,6 +5,7 @@ import * as s from "@/db/schema";
 import { nextFulfillment, stageOf, type Stage } from "@/lib/order-state";
 import { ORDER_STATUS_LABEL } from "@/lib/orders";
 import type { VerifyClient } from "@/lib/verifymn/client";
+import { enqueueEmail, kickEmails } from "./email";
 import { latestPayment, releaseOrder, tryCheckPayment } from "./payments";
 
 // Админы захиалгын шилжилт. Дурын төлөв рүү биш: зөвхөн нэг алхам урагш (lib/order-state.ts).
@@ -15,6 +16,12 @@ export type Outcome = { ok: true; stockChanged?: boolean } | { ok: false; error:
 const clean = (value?: string | null) => value?.trim() || null;
 
 export async function advanceOrder(admin: { name: string }, input: { orderId: number; to: Stage; carrier?: string; trackingNumber?: string }): Promise<Outcome> {
+  const outcome = await advance(admin, input);
+  if (outcome.ok && (input.to === "shipped" || input.to === "delivered")) kickEmails();
+  return outcome;
+}
+
+async function advance(admin: { name: string }, input: { orderId: number; to: Stage; carrier?: string; trackingNumber?: string }): Promise<Outcome> {
   return db.transaction(async (tx) => {
     const [order] = await tx.select().from(s.orders).where(eq(s.orders.id, input.orderId)).for("update");
     if (!order) return { ok: false, error: "Захиалга олдсонгүй." };
@@ -26,6 +33,8 @@ export async function advanceOrder(admin: { name: string }, input: { orderId: nu
     await tx.update(s.orders).set({ status: input.to, ...shipping, updatedAt: new Date() }).where(eq(s.orders.id, order.id));
     const note = input.to === "shipped" ? [shipping.carrier, shipping.trackingNumber].filter(Boolean).join(" · ") || null : null;
     await tx.insert(s.orderEvents).values({ orderId: order.id, status: input.to, note, actor: admin.name });
+    // Хэрэглэгчид и-мэйл: статустай ИЖИЛ transaction-д дараалалд орно, дараа нь бодитоор илгээгдэнэ.
+    if (input.to === "shipped" || input.to === "delivered") await enqueueEmail(tx, { kind: input.to, ref: `order:${order.id}`, orderId: order.id });
     return { ok: true };
   });
 }

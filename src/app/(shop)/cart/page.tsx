@@ -4,7 +4,7 @@ import { ProductCard } from "@/components/shop/product-card";
 import { SectionHeading } from "@/components/shop/section-heading";
 import { getCatalog } from "@/server/catalog";
 
-export const metadata: Metadata = { title: "Сагс" };
+export const metadata: Metadata = { title: "Сагс", robots: { index: false } };
 
 export default async function CartPage() {
   const { products } = await getCatalog();

@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AccountNav } from "@/components/account/account-nav";
+
+export const metadata: Metadata = { robots: { index: false } };
 
 // Layout эрх хамгаалахгүй: хуудас бүр requireUser()-ийг өөрөө дуудна.
 export default function AccountLayout({ children }: LayoutProps<"/account">) {

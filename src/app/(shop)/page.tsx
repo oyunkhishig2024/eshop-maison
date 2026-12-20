@@ -1,6 +1,7 @@
 import { ArrowRightIcon, SmartphoneIcon, StarIcon, TruckIcon, ZapIcon, GiftIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { JsonLd } from "@/components/shop/json-ld";
 import { HeroScroll } from "@/components/shop/hero-scroll";
 import { ProductCard } from "@/components/shop/product-card";
 import { Eyebrow, SectionHeading } from "@/components/shop/section-heading";
@@ -9,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { EXPRESS_SHIPPING_MNT, FREE_SHIPPING_MNT, GIFTS_UNDER_MNT } from "@/lib/constants";
 import { showMockContent } from "@/lib/mock-content";
 import { GIFTS_HREF } from "@/lib/nav";
+import { organizationJsonLd } from "@/lib/seo";
 import { cn, formatMnt } from "@/lib/utils";
 import { getCatalog } from "@/server/catalog";
 import { stylistMode } from "@/server/stylist-mode";
@@ -34,6 +36,7 @@ export default async function Home() {
   const hero = products.find((p) => p.slug === "pleated-linen-table-lamp") ?? products[0]; // hero зураг дээрх гэрэл
   return (
     <div className="space-y-24 md:space-y-32">
+      <JsonLd data={organizationJsonLd()} />
       <div>
         <HeroScroll src="/videos/hero-day-night.mp4" poster="/videos/hero-day-night-poster.jpg">
           <div className="group-data-night/hero:text-background relative mx-auto flex w-full max-w-7xl items-start px-4 pt-32 transition-colors duration-700 sm:px-6 md:items-center md:pt-18">

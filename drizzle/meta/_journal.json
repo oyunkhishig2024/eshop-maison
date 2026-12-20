@@ -22,6 +22,13 @@
       "when": 1797662815836,
       "tag": "0002_familiar_earthquake",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797778768671,
+      "tag": "0003_email_outbox",
+      "breakpoints": true
     }
   ]
 }

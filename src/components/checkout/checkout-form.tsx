@@ -5,6 +5,7 @@ import { startTransition, useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LegalConsent } from "@/components/shop/legal-consent";
 import { Textarea } from "@/components/ui/textarea";
 import { DISTRICTS, orderTotals } from "@/lib/checkout";
 import { EXPRESS_SHIPPING_MNT } from "@/lib/constants";
@@ -161,6 +162,7 @@ export function CheckoutForm({ lines, subtotalMnt, defaultName }: { lines: Summa
         <Button type="submit" size="lg" className="h-12 w-full rounded-full text-base" disabled={pending}>
           {pending ? "Нэхэмжлэх үүсгэж байна…" : "QPay-ээр төлөх"}
         </Button>
+        <LegalConsent action="QPay-ээр төлөх" />
       </aside>
     </form>
   );

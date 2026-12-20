@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CancelOrderButton } from "@/components/admin/cancel-order-button";
+import { EmailButton } from "@/components/admin/email-actions";
 import { FulfillmentCard } from "@/components/admin/fulfillment-card";
 import { ReceiptButton } from "@/components/admin/receipt-button";
 import { RefundDialog } from "@/components/admin/refund-dialog";
@@ -16,6 +17,7 @@ import { canRefund, PAYMENT_STATUS_LABEL } from "@/lib/order-state";
 import { orderNumber } from "@/lib/orders";
 import { formatDateTime, formatMnt } from "@/lib/utils";
 import { getAdminOrder } from "@/server/admin";
+import { emailsOfOrder } from "@/server/email";
 
 export const metadata: Metadata = { title: "Захиалгын дэлгэрэнгүй" };
 
@@ -41,6 +43,18 @@ const Card = ({ title, id, children }: { title: string; id: string; children: Re
   </section>
 );
 
+const EMAIL_KIND_LABEL = {
+  confirmation: "Баталгаажуулах",
+  shipped: "Хүргэлтэд гарсан",
+  delivered: "Хүргэгдсэн",
+  refunded: "Буцаалт",
+  low_stock: "Бага үлдэгдэл (админ)",
+  refund_needed: "Буцаалт шаардлагатай (админ)",
+  amount_mismatch: "Дүн зөрсөн (админ)",
+  invoice_failed: "Нэхэмжлэх алдаа (админ)",
+} as const;
+const EMAIL_STATUS_LABEL = { pending: "Хүлээгдэж буй", sending: "Илгээж байна", sent: "Илгээсэн", failed: "Амжилтгүй", skipped: "Илгээгээгүй" } as const;
+
 const RECEIPT_LABEL = { pending: "Гаргаж байна", issued: "Гарсан", result_unknown: "Тодорхойгүй", failed: "Амжилтгүй", returned: "Цуцлагдсан" } as const;
 
 async function Order({ params }: { params: PageProps<"/admin/orders/[id]">["params"] }) {
@@ -49,6 +63,8 @@ async function Order({ params }: { params: PageProps<"/admin/orders/[id]">["para
   const data = await getAdminOrder(id);
   if (!data) notFound();
   const { order, items, events, payments, refunds, receipts, next, needsRefund, left } = data;
+  const emails = await emailsOfOrder(order.id);
+  const wasPaid = events.some((e) => e.status === "paid");
 
   const paid = payments.find((p) => p.status === "paid" || p.status === "paid_needs_refund");
   const refundable = canRefund(order.status, paid?.status) && left > 0;
@@ -166,6 +182,37 @@ async function Order({ params }: { params: PageProps<"/admin/orders/[id]">["para
                   </li>
                 ))}
               </ul>
+            )}
+          </Card>
+
+          <Card title="И-мэйл" id="emails-title">
+            {emails.length === 0 ? (
+              <p className="text-muted-foreground text-sm">Илгээсэн, илгээхээр дараалалд орсон и-мэйл алга.</p>
+            ) : (
+              <ul className="space-y-3 text-sm">
+                {emails.map((e) => (
+                  <li key={e.id}>
+                    <span className="flex justify-between gap-2">
+                      <span className="font-medium">{EMAIL_KIND_LABEL[e.kind]}</span>
+                      <span className={e.status === "failed" ? "text-destructive" : "text-muted-foreground"}>{EMAIL_STATUS_LABEL[e.status]}</span>
+                    </span>
+                    <span className="text-muted-foreground block text-xs break-all">
+                      {e.toEmail ?? "хүлээн авагч тодорхойгүй"} · {formatDateTime(e.sentAt ?? e.createdAt)}
+                    </span>
+                    {e.error && <span className={e.status === "failed" ? "text-destructive block text-xs" : "text-muted-foreground block text-xs"}>{e.error}</span>}
+                    {(e.status === "failed" || e.status === "skipped") && (
+                      <span className="mt-2 block">
+                        <EmailButton retryId={e.id} label="Дахин оролдох" />
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {wasPaid && (
+              <div className="mt-3">
+                <EmailButton orderId={order.id} label="Баталгаажуулах и-мэйл дахин илгээх" />
+              </div>
             )}
           </Card>
 

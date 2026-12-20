@@ -15,7 +15,14 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/categories/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const category = (await getCatalog()).categories.find((c) => c.slug === slug);
-  return category ? { title: category.name, description: category.blurb } : {};
+  return category
+    ? {
+        title: category.name,
+        description: category.blurb,
+        alternates: { canonical: `/categories/${category.slug}` },
+        openGraph: { type: "website", title: category.name, description: category.blurb, url: `/categories/${category.slug}`, images: [{ url: category.image, alt: category.name }] },
+      }
+    : {};
 }
 
 export default function CategoryPage({ params, searchParams }: PageProps<"/categories/[slug]">) {

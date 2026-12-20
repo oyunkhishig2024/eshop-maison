@@ -15,6 +15,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
   title: { default: STORE_NAME, template: `%s · ${STORE_NAME}` },
   description: STORE_TAGLINE,
+  openGraph: {
+    type: "website",
+    siteName: STORE_NAME,
+    locale: "mn_MN",
+    title: STORE_NAME,
+    description: STORE_TAGLINE,
+    images: [{ url: "/videos/hero-day-night-poster.jpg", alt: STORE_NAME }],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

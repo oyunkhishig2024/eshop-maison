@@ -8,6 +8,7 @@ import { env } from "@/lib/env";
 import { REFUND_METHODS } from "@/lib/order-state";
 import { verifyClient } from "@/lib/verifymn";
 import { syncReceipt, type ReceiptOutcome } from "./ebarimt";
+import { emailRow, flushEmails, resendConfirmation, retryEmail } from "./email";
 import { advanceOrder, cancelPendingOrder, setTracking, type Outcome } from "./fulfillment";
 import { setStock, type StockResult } from "./inventory";
 import { refundOrder } from "./refunds";
@@ -104,4 +105,34 @@ export async function retryReceiptAction(raw: { orderId: number }): Promise<Acti
   refresh();
   if (outcome.state === "failed") return { ok: false, error: `eBarimt алдаа: ${outcome.code ?? "тодорхойгүй"}` };
   return { ok: true, message: RECEIPT_MESSAGE[outcome.state] ?? "Дууслаа." };
+}
+
+const EMAIL_RESULT = { sent: "И-мэйлийг илгээлээ.", pending: "Түр алдаа гарлаа, дараа дахин оролдоно." } as const;
+
+/** Илгээсний дараах бодит төлөвөөр хариулна: "илгээлээ" гэж худлаа хэлэхгүй. */
+async function emailOutcome(id: number): Promise<ActionResult> {
+  await flushEmails();
+  refresh();
+  const row = await emailRow(id);
+  if (!row) return { ok: false, error: "И-мэйл олдсонгүй." };
+  if (row.status === "sent") return { ok: true, message: EMAIL_RESULT.sent };
+  if (row.status === "skipped") return { ok: false, error: `Илгээгдсэнгүй: ${row.error ?? "алгассан"}` };
+  if (row.status === "pending") return { ok: false, error: `${EMAIL_RESULT.pending} ${row.error ?? ""}`.trim() };
+  return { ok: false, error: `Илгээж чадсангүй: ${row.error ?? "тодорхойгүй алдаа"}` };
+}
+
+export async function resendConfirmationAction(raw: { orderId: number }): Promise<ActionResult> {
+  await requireAdmin("/admin/orders");
+  const input = z.object({ orderId }).safeParse(raw);
+  if (!input.success) return BAD_INPUT;
+  const queued = await resendConfirmation(input.data.orderId);
+  return queued.ok ? emailOutcome(queued.id) : queued;
+}
+
+export async function retryEmailAction(raw: { id: number }): Promise<ActionResult> {
+  await requireAdmin("/admin/orders");
+  const input = z.object({ id: z.int().positive().max(2_147_483_647) }).safeParse(raw);
+  if (!input.success) return BAD_INPUT;
+  if (!(await retryEmail(input.data.id))) return { ok: false, error: "Зөвхөн амжилтгүй эсвэл алгассан и-мэйлийг дахин оролдоно." };
+  return emailOutcome(input.data.id);
 }

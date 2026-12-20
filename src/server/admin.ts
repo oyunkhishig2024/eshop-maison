@@ -26,7 +26,7 @@ export const todayUb = (now = Date.now()) => new Date(now + 8 * 3_600_000).toISO
 
 /* ---------- Самбар ---------- */
 
-export type Issue = { kind: "refund_needed" | "amount_mismatch" | "invoice_failed" | "ebarimt" | "callback"; title: string; detail: string; orderId?: number; at: Date };
+export type Issue = { kind: "refund_needed" | "amount_mismatch" | "invoice_failed" | "ebarimt" | "callback" | "email"; title: string; detail: string; orderId?: number; at: Date };
 
 export async function getDashboard() {
   await requireAdmin("/admin");
@@ -94,9 +94,9 @@ export async function getDashboard() {
 
 const OPERATOR_CODES = sql.raw("('UNAUTHORIZED', 'INSUFFICIENT_BALANCE', 'SCOPE_NOT_ALLOWED', 'RESTRICTED', 'IP_NOT_ALLOWED', 'SERVICE_DISABLED', 'SETTINGS_INCOMPLETE', 'ACCOUNT_FROZEN', 'IDEMPOTENCY_CONFLICT')");
 
-/** Админ гараар шийдэх зүйлс: яаралтай и-мэйл (9-р үе) хүртэл самбар дээр харагдана. */
+/** Админ гараар шийдэх зүйлс: самбар дээр харагдана (ихэнхийг нь админд и-мэйлээр ч мэдэгдэнэ). */
 async function getIssues(): Promise<Issue[]> {
-  const [refund, mismatch, failed, receipts, events] = await Promise.all([
+  const [refund, mismatch, failed, receipts, events, emails] = await Promise.all([
     db.execute<{ order_id: number; amount_mnt: number; at: Date }>(sql`
       select p.order_id, p.amount_mnt, p.updated_at as at from payments p join orders o on o.id = p.order_id
       where p.status = 'paid_needs_refund' and o.status <> 'refunded' order by p.updated_at desc limit 10`),
@@ -113,6 +113,10 @@ async function getIssues(): Promise<Issue[]> {
     db.execute<{ invoice_id: string | null; type: string; error: string | null; at: Date }>(sql`
       select e.invoice_id, e.type, e.error, e.processed_at as at from payment_events e
       where e.error is not null and e.processed_at > now() - interval '7 days' order by e.processed_at desc limit 5`),
+    // Бодитоор илгээгдээгүй (түр алдаагаар дахин оролдох гэж буй, эсвэл эцсийн алдаа) и-мэйл. Туршилтын хаягаар алгассан нь орохгүй.
+    db.execute<{ order_id: number | null; kind: string; error: string | null; at: Date }>(sql`
+      select l.order_id, l.kind, l.error, l.updated_at as at from email_log l
+      where l.status = 'failed' and l.updated_at > now() - interval '7 days' order by l.updated_at desc limit 5`),
   ]);
   const issues: Issue[] = [
     ...refund.rows.map((r) => ({ kind: "refund_needed" as const, title: `${orderNumber(r.order_id)}: төлбөр орсон, бараа дууссан`, detail: "Мөнгийг буцааж, буцаалтыг бүртгэнэ үү.", orderId: r.order_id, at: new Date(r.at) })),
@@ -125,6 +129,7 @@ async function getIssues(): Promise<Issue[]> {
       orderId: r.order_id,
       at: new Date(r.at),
     })),
+    ...emails.rows.map((r) => ({ kind: "email" as const, title: `${r.order_id ? `${orderNumber(r.order_id)}: ` : ""}и-мэйл илгээгдсэнгүй (${r.kind})`, detail: r.error ?? "Захиалгын хуудаснаас дахин оролдоно уу.", orderId: r.order_id ?? undefined, at: new Date(r.at) })),
     ...events.rows.map((r) => ({ kind: "callback" as const, title: `Төлбөрийн шалгалт алдаатай: ${r.type}`, detail: r.error ?? "", at: new Date(r.at) })),
   ];
   return issues.sort((a, b) => b.at.getTime() - a.at.getTime());

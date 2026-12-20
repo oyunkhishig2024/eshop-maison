@@ -33,6 +33,8 @@ export const PRODUCT_STATUSES = ["draft", "active", "archived"] as const;
 export const ORDER_STATUSES = ["pending", "paid", "processing", "shipped", "delivered", "cancelled", "refunded", "partially_refunded"] as const;
 export const PAYMENT_STATUSES = ["creating", "open", "paid", "expired", "create_failed", "amount_mismatch", "paid_needs_refund"] as const;
 export const EBARIMT_STATUSES = ["pending", "issued", "result_unknown", "failed", "returned"] as const;
+export const EMAIL_KINDS = ["confirmation", "shipped", "delivered", "refunded", "low_stock", "refund_needed", "amount_mismatch", "invoice_failed"] as const;
+export const EMAIL_STATUSES = ["pending", "sending", "sent", "failed", "skipped"] as const;
 export const PAYMENT_EVENT_SOURCES = ["callback", "poll", "cron"] as const;
 export const SHIPPING_METHODS = ["standard", "express"] as const;
 
@@ -40,6 +42,8 @@ export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export type EbarimtStatus = (typeof EBARIMT_STATUSES)[number];
+export type EmailKind = (typeof EMAIL_KINDS)[number];
+export type EmailStatus = (typeof EMAIL_STATUSES)[number];
 export type PaymentEventSource = (typeof PAYMENT_EVENT_SOURCES)[number];
 export type ShippingMethod = (typeof SHIPPING_METHODS)[number];
 
@@ -194,6 +198,7 @@ export const orders = pgTable(
     cartHash: text("cart_hash"),
     holdExpiresAt: at("hold_expires_at"),
     ebarimtRecipient: jsonb("ebarimt_recipient").$type<EbarimtRecipient>(),
+    /** Ашиглагдахаа больсон (email_log-оор солигдсон). Хуучин код ажиллаж байхад устгахгүйн тулд дараагийн migration-д хасна. */
     confirmationSentAt: at("confirmation_sent_at"),
     /** Админы 100₮-ийн бодит туршилт: тайланд орохгүй. */
     isTest: boolean("is_test").notNull().default(false),
@@ -247,6 +252,41 @@ export const orderEvents = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("order_events_order_idx").on(t.orderId), check("order_events_status_check", oneOf(t.status, ORDER_STATUSES))],
+);
+
+/* ---------- И-мэйл (outbox) ---------- */
+
+/**
+ * Илгээх и-мэйл бүр эхлээд бизнесийн өөрчлөлттэй нэг transaction-д `pending` мөр болж бичигдэнэ,
+ * дараа нь илгээгч (after, cron) нэг удаа илгээж төлөвийг нь тэмдэглэнэ. (kind, ref) давтагдахгүй тул
+ * ижил захиалгад ижил и-мэйл хоёр удаа үүсэхгүй. `sent` нь бодитоор илгээгдсэн гэсэн үг.
+ */
+export const emailLog = pgTable(
+  "email_log",
+  {
+    id: id(),
+    kind: text("kind").$type<EmailKind>().notNull(),
+    /** Давхардлаас сэргийлэх түлхүүр: захиалгын дугаар, буцаалтын дугаар, төлбөрийн дугаар гэх мэт. */
+    ref: text("ref").notNull(),
+    orderId: integer("order_id").references(() => orders.id, { onDelete: "cascade" }),
+    /** Илгээх үед тодорхойлогдоно (захиалагчийн имэйл эсвэл ADMIN_ALERT_EMAIL). */
+    toEmail: text("to_email"),
+    status: text("status").$type<EmailStatus>().notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    error: text("error"),
+    providerId: text("provider_id"),
+    claimedAt: at("claimed_at"),
+    sentAt: at("sent_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("email_log_kind_ref_unique").on(t.kind, t.ref),
+    index("email_log_status_idx").on(t.status),
+    index("email_log_order_idx").on(t.orderId),
+    check("email_log_kind_check", oneOf(t.kind, EMAIL_KINDS)),
+    check("email_log_status_check", oneOf(t.status, EMAIL_STATUSES)),
+  ],
 );
 
 /* ---------- Төлбөр ---------- */

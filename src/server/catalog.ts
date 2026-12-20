@@ -64,6 +64,8 @@ async function getAllProducts(): Promise<{ products: (Product & { status: s.Prod
       highlights: p.highlights,
       specs: p.specs,
       variants: vs,
+      seoTitle: p.seoTitle ?? undefined,
+      seoDescription: p.seoDescription ?? undefined,
       status: p.status,
     };
   });

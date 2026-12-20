@@ -86,6 +86,30 @@ test("админ: захиалгыг бэлтгэж, илгээж, хэсэгч�
     expect(await row<{ status: string; carrier: string }>("select status, carrier from orders where id = $1", [orderId])).toMatchObject({ status: "shipped", carrier: "Өөрийн жолооч" });
   });
 
+  await test.step("и-мэйл: илгээсэн төлөвөөр дараалалд орно; туршилтын хаяг руу бодитоор илгээхгүй, үүнийг үнэн зөв харуулна", async () => {
+    // processing → shipped хоёр удаа шилжсэн: зөвхөн shipped и-мэйл үүснэ (processing-д и-мэйл байхгүй).
+    const load = async () => (await pool.query<{ kind: string; status: string; error: string | null }>("select kind, status, error from email_log where order_id = $1 order by id", [orderId])).rows;
+    // Илгээлт хариуны дараа (after) явдаг тул дуустал хүлээнэ.
+    await expect.poll(async () => (await load())[0]?.status, { timeout: 15_000 }).toBe("skipped");
+    const kinds = await load();
+    expect(kinds.map((k) => k.kind)).toEqual(["shipped"]);
+    expect(kinds[0]).toMatchObject({ status: "skipped" });
+    expect(kinds[0].error).toContain("Туршилтын хаяг");
+
+    await admin.goto(`/admin/orders/${orderId}`);
+    const card = admin.locator("section").filter({ has: admin.getByRole("heading", { name: "И-мэйл" }) }).filter({ visible: true });
+    await expect(text(card, "Хүргэлтэд гарсан")).toBeVisible();
+    await expect(text(card, "Илгээгээгүй")).toBeVisible();
+    // «Илгээсэн» гэж худлаа харуулахгүй
+    await expect(card.getByText("Илгээсэн", { exact: true })).toHaveCount(0);
+
+    await saved(admin, () => card.getByRole("button", { name: "Баталгаажуулах и-мэйл дахин илгээх" }).click());
+    await expect(text(admin, /Илгээгдсэнгүй: Туршилтын хаяг/)).toBeVisible();
+    const after = (await pool.query<{ kind: string; ref: string; status: string }>("select kind, ref, status from email_log where order_id = $1 and kind = 'confirmation'", [orderId])).rows;
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({ ref: `order:${orderId}:r0`, status: "skipped" });
+  });
+
   await test.step("буцаалт: хэтэрсэн дүн татгалзагдана, хэсэгчлэн буцааж нөөцөд нэмнэ", async () => {
     await admin.getByRole("button", { name: "Буцаалт бүртгэх" }).click();
     const dialog = admin.getByRole("dialog");
@@ -106,6 +130,9 @@ test("админ: захиалгыг бэлтгэж, илгээж, хэсэгч�
     expect(await row<{ status: string; refunded_mnt: number }>("select status, refunded_mnt from orders where id = $1", [orderId])).toMatchObject({ status: "partially_refunded", refunded_mnt: 50_000 });
     expect((await row<{ stock: number }>("select stock from product_variants where id = $1", [variantId])).stock).toBe(4);
     expect((await row<{ restocked_qty: number }>("select restocked_qty from order_items where id = $1", [itemId])).restocked_qty).toBe(1);
+    const refundMail = (await pool.query<{ ref: string; status: string }>("select ref, status from email_log where order_id = $1 and kind = 'refunded'", [orderId])).rows;
+    expect(refundMail).toHaveLength(1);
+    expect(refundMail[0].ref).toMatch(/^refund:\d+$/);
     // Буцаалтын дараа ч хүргэлтийн шат ухрахгүй
     await expect(admin.getByRole("button", { name: "Хүргэгдсэн болгох" })).toBeVisible();
   });
