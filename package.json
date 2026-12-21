@@ -23,6 +23,7 @@
     "@imagekit/next": "^2.1.6",
     "@neon/auth": "^0.8.2",
     "@neondatabase/serverless": "^1.2.2",
+    "@netlify/functions": "^7.1.1",
     "@react-email/components": "^1.0.12",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

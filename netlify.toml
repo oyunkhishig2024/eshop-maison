@@ -1,0 +1,8 @@
+# Next.js-ийг Netlify өөрөө таньж adapter-оо ажиллуулна (хувилбарыг нь бэхлэхгүй: Netlify-ийн зөвлөмж).
+# Нууц болон орчны утгуудыг энд бичихгүй: Netlify UI дээр тохируулна (энд бичсэн утга функцэд runtime-д хүрдэггүй).
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

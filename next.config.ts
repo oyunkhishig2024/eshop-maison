@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Netlify-ийн CONTEXT зөвхөн build үед байдаг: production хамгаалалт runtime-д ажиллахын тулд шигтгэнэ (src/lib/deploy-env.ts).
+  env: { NETLIFY_CONTEXT: process.env.NETLIFY === "true" ? (process.env.CONTEXT ?? "production") : "" },
   cacheComponents: true,
   partialPrefetching: true,
   // Product images uploaded from the admin editor are served by ImageKit.

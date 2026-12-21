@@ -1,3 +1,4 @@
+import { getContext } from "@netlify/functions";
 import { getCatalog } from "@/server/catalog";
 import { getUser } from "@/lib/auth/session";
 import { env } from "@/lib/env";
@@ -13,8 +14,17 @@ export const maxDuration = 60;
 const noStore = { "cache-control": "no-store" };
 const fail = (status: number, message: string, extra?: Record<string, unknown>) => Response.json({ error: message, ...extra }, { status, headers: noStore });
 
+/** Netlify дээр баримтжуулсан эх сурвалж нь context.ip. Бусад орчинд getContext хоосон, header-ээс авна. */
+function netlifyIp() {
+  try {
+    return getContext()?.ip;
+  } catch {
+    return undefined;
+  }
+}
+
 function clientIp(request: Request) {
-  return request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  return netlifyIp() ?? request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 }
 
 /** Үлдсэн үнэгүй мессеж. Төхөөрөмжийн шалгалт хийнэ, эрх хасахгүй. */
