@@ -7,7 +7,7 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 process.env.STYLIST_MODE = "mock";
 process.env.SHOW_MOCK_AI = "true";
 
-const PORT = 3100;
+const PORT = Number(process.env.E2E_PORT ?? 3100); // 3100 занятай бол: E2E_PORT=3101
 
 export default defineConfig({
   testDir: "tests/e2e",
