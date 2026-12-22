@@ -49,6 +49,18 @@ describe("parseEnv", () => {
     expect(parseEnv(core).STYLIST_MODE).toBe("live");
   });
 
+  it("DEMO_MODE: production-д mock төлбөр, дутуу интеграцийг зөвшөөрнө", () => {
+    const noMode = { ...core, VERIFY_MN_MODE: undefined };
+    const env = parseEnv({ ...noMode, NETLIFY_CONTEXT: "production", DEMO_MODE: "true" });
+    expect(env).toMatchObject({ DEMO_MODE: true, VERIFY_MN_MODE: "mock", DEPLOY_ENV: "production" });
+    expect(() => parseEnv({ ...core, NETLIFY_CONTEXT: "production", DEMO_MODE: "false" })).toThrow(/mock горим/);
+    expect(() => parseEnv(noMode)).toThrow(/VERIFY_MN_MODE/);
+  });
+
+  it("DEMO_MODE бодит төлбөртэй хамт ажиллахгүй", () => {
+    expect(() => parseEnv({ ...production, DEMO_MODE: "true" })).toThrow(/DEMO_MODE/);
+  });
+
   it("live горимд Verify.MN түлхүүр шаардана", () => {
     expect(() => parseEnv({ ...core, VERIFY_MN_MODE: "live" })).toThrow(/VERIFY_MN_API_KEY/);
   });

@@ -2,6 +2,12 @@
 
 Everything here needs an account, a domain, money or a decision, so only the owner can do it. Run `npm run preflight` at any time: it checks your env against the production rules and prints variable names only, never values.
 
+## 0. Public demo (current state)
+
+While `DEMO_MODE` and `VERIFY_MN_MODE` are unset in Netlify, the site builds as a public demo (default in `next.config.ts`). Demo mode lets the production deploy run with mock payments and without the integration keys, and shows a demo notice on every shop page. Anyone who signs in can place fake "paid" orders, and they are written to the connected database. It cannot be combined with `VERIFY_MN_MODE=live`.
+
+- [ ] Before real sales: set `VERIFY_MN_MODE=live` (this turns the demo default off; delete `DEMO_MODE` if you set it), switch to a clean production database, and complete section 1. `npm run preflight` reports an error while `DEMO_MODE=true`.
+
 ## 1. Before real sales (blocking)
 
 **Verify.MN (payments)**
@@ -14,7 +20,7 @@ Everything here needs an account, a domain, money or a decision, so only the own
 - [ ] You are a VAT payer. `EBARIMT_ENABLED=false` means no receipts are issued automatically. Decide with the accountant whether to enable it (needs eBarimt seller registration in Verify.MN) or issue receipts by hand.
 
 **Domain, email**
-- [ ] Domain bought and added to Netlify; `NEXT_PUBLIC_APP_URL=https://<domain>` (used for callbacks, email links, sitemap, Open Graph).
+- [ ] Domain bought and added to Netlify; `NEXT_PUBLIC_APP_URL=https://<domain>` (used for callbacks, email links, sitemap, Open Graph). If unset, Netlify builds use the site's own address.
 - [ ] Resend: domain verified (SPF/DKIM), `RESEND_API_KEY`, `EMAIL_FROM="Maison <orders@<domain>>"`, `ADMIN_ALERT_EMAIL` set. Send yourself a real order through to confirm delivery: email sending has only been tested against a fake transport.
 - [ ] Neon Auth: add the domain to trusted domains; Google OAuth credentials if you want Google sign-in (the button exists on the sign-in page).
 
@@ -22,7 +28,7 @@ Everything here needs an account, a domain, money or a decision, so only the own
 - [ ] Connect the GitHub repo to a Netlify site. Build settings come from `netlify.toml`. If a Vercel project is also connected to the repo, disconnect it (`vercel.json` is only kept so Vercel remains possible).
 - [ ] Set variables in the Netlify UI, not in `netlify.toml` (values there never reach functions at runtime). Each needs the **Builds** and **Functions** scopes.
 - [ ] Tick "Contains secret values" only for real secrets (database URLs, cookie secret, API keys, callback secret, `CRON_SECRET`). Never for `NEXT_PUBLIC_*`: those are meant to be in the built site and secret scanning would fail the build.
-- [ ] Production needs every variable `npm run preflight` asks for. A production deploy with mock mode or missing keys fails the build on purpose; deploy previews allow mock mode.
+- [ ] Production needs every variable `npm run preflight` asks for. A production deploy with mock mode or missing keys fails the build on purpose once demo mode is off (`VERIFY_MN_MODE=live` or `DEMO_MODE=false`); deploy previews allow mock mode.
 - [ ] `CRON_SECRET` set (16+ chars). The scheduled function `netlify/functions/reconcile.mts` calls `/api/cron/reconcile` every 5 minutes, on the published (production) deploy only.
 - [ ] Deploy previews of this public repo have public URLs: in mock mode anyone with the link can "pay". Never point them at the production database or give them live Verify.MN keys.
 - [ ] Check the Netlify plan's terms and usage limits cover a commercial shop before real sales.

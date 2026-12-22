@@ -8,7 +8,10 @@ const shape = z.object({
   VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
   NETLIFY_CONTEXT: z.string().optional(), // next.config.ts шигтгэнэ (зөвхөн Netlify)
 
-  NEXT_PUBLIC_APP_URL: z.url(),
+  // true: нийтийн демо. Production deploy-д mock төлбөр, дутуу интеграцийг зөвшөөрнө. Жинхэнэ дэлгүүрт хэзээ ч асаахгүй.
+  DEMO_MODE: flag,
+
+  NEXT_PUBLIC_APP_URL: z.url(), // Netlify дээр хоосон бол next.config.ts сайтын хаягаар бөглөнө
   DATABASE_URL: z.url(),
   DATABASE_URL_UNPOOLED: z.url(),
   DATABASE_URL_TEST: z.url().optional(),
@@ -60,7 +63,9 @@ const schema = shape.superRefine((env, ctx) => {
     for (const key of keys) if (env[key] === undefined) ctx.addIssue({ code: "custom", path: [key], message: why });
   };
   if (env.VERIFY_MN_MODE === "live") missing(requiredWhenLive, "VERIFY_MN_MODE=live үед заавал");
-  if (deployEnv(env.VERCEL_ENV, env.NETLIFY_CONTEXT) !== "production") return;
+  // Демо нь бодит төлбөртэй хэзээ ч хамт ажиллахгүй.
+  if (env.DEMO_MODE && env.VERIFY_MN_MODE === "live") ctx.addIssue({ code: "custom", path: ["DEMO_MODE"], message: "VERIFY_MN_MODE=live үед хориотой" });
+  if (env.DEMO_MODE || deployEnv(env.VERCEL_ENV, env.NETLIFY_CONTEXT) !== "production") return;
   if (env.VERIFY_MN_MODE !== "live") ctx.addIssue({ code: "custom", path: ["VERIFY_MN_MODE"], message: "mock горим production-д хориотой" });
   if (env.STYLIST_MODE !== "live") ctx.addIssue({ code: "custom", path: ["STYLIST_MODE"], message: "mock горим production-д хориотой" });
   missing(requiredInProduction, "production-д заавал");
@@ -72,6 +77,7 @@ export type Env = z.infer<typeof schema> & { DEPLOY_ENV: ReturnType<typeof deplo
 export function parseEnv(source: Record<string, string | undefined>): Env {
   // .env дахь хоосон мөр (KEY=) нь "байхгүй"-тэй адил.
   const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ""));
+  if (cleaned.DEMO_MODE === "true") cleaned.VERIFY_MN_MODE ??= "mock";
   const result = schema.safeParse(cleaned);
   if (result.success) return { ...result.data, DEPLOY_ENV: deployEnv(result.data.VERCEL_ENV, result.data.NETLIFY_CONTEXT) };
   const lines = result.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`);

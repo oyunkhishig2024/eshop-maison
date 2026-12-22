@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { StylistProvider } from "@/components/stylist/stylist-provider";
+import { env } from "@/lib/env";
 import { stylistMode } from "@/server/stylist-mode";
 import { getCatalog } from "@/server/catalog";
 import { CartSheet } from "./cart";
@@ -16,6 +17,11 @@ export async function ShopChrome({ children }: { children: React.ReactNode }) {
     <StoreProvider catalog={await getCatalog()}>
       <StylistProvider mode={stylistMode()}>
         <SessionStore />
+        {env.DEMO_MODE && (
+          <p role="note" className="bg-foreground text-background px-4 py-2 text-center text-xs">
+            Туршилтын дэлгүүр: төлбөр авахгүй, захиалга хүргэгдэхгүй. Бодит хаяг, утасны дугаараа бүү оруулаарай.
+          </p>
+        )}
         <SiteHeader />
         {children}
         <SiteFooter />

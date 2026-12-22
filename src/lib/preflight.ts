@@ -15,7 +15,9 @@ const host = (url?: string) => {
 // parseEnv-ийг гаднаас авна: scripts/preflight.ts Node-оор шууд ажилладаг тул ".ts" өргөтгөлтэй import хэрэгтэй, энд хэрэггүй.
 export function preflight(source: Record<string, string | undefined>, parseEnv: (s: Record<string, string | undefined>) => unknown): Finding[] {
   const out: Finding[] = [];
-  const env = { ...source, VERCEL_ENV: "production" };
+  // DEMO_MODE шаардлагуудыг сулруулдаг: жинхэнэ дэлгүүрийн бэлэн байдлыг түүнгүйгээр шалгана.
+  const env = { ...source, VERCEL_ENV: "production", DEMO_MODE: undefined };
+  if (source.DEMO_MODE === "true") out.push({ level: "error", message: "DEMO_MODE=true: нийтийн демо. Бодит борлуулалтын өмнө устгана" });
 
   try {
     parseEnv(env);

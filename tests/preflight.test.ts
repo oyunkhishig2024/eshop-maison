@@ -37,6 +37,11 @@ describe("preflight", () => {
     for (const name of ["VERIFY_MN_MODE", "STYLIST_MODE", "RESEND_API_KEY", "CRON_SECRET"]) expect(text).toContain(name);
   });
 
+  it("DEMO_MODE бэлэн гэж тооцогдохгүй, дутууг нуухгүй", () => {
+    const text = errors({ ...ready, DEMO_MODE: "true", RESEND_API_KEY: undefined }).map((f) => f.message).join("\n");
+    for (const name of ["DEMO_MODE", "RESEND_API_KEY"]) expect(text).toContain(name);
+  });
+
   it("localhost, http, жишээ EMAIL_FROM-ыг татгалзана", () => {
     expect(errors({ ...ready, NEXT_PUBLIC_APP_URL: "http://localhost:3000" }).map((f) => f.message).join()).toContain("NEXT_PUBLIC_APP_URL");
     expect(errors({ ...ready, EMAIL_FROM: "Maison <orders@yourdomain.mn>" }).map((f) => f.message).join()).toContain("EMAIL_FROM");
