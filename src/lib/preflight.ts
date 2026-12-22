@@ -34,7 +34,8 @@ export function preflight(source: Record<string, string | undefined>, parseEnv: 
   if (get("DATABASE_URL_UNPOOLED") && host(get("DATABASE_URL_UNPOOLED"))?.includes("-pooler")) out.push({ level: "warn", message: "DATABASE_URL_UNPOOLED: pooled хост байна. Migration-д direct холболт хэрэгтэй" });
   if (get("DATABASE_URL_TEST") && host(get("DATABASE_URL_TEST")) === host(get("DATABASE_URL"))) out.push({ level: "error", message: "DATABASE_URL_TEST нь DATABASE_URL-тай ижил DB руу заасан" });
   if (get("SHOW_MOCK_AI") === "true") out.push({ level: "warn", message: "SHOW_MOCK_AI=true: production-д ямар ч байсан нуугдана, гэхдээ унтрааж болно" });
-  if (get("EBARIMT_ENABLED") !== "true") out.push({ level: "info", message: "EBARIMT_ENABLED=false: ЕБаримт автоматаар гарахгүй. НӨАТ төлөгч бол нягтлангаар батлуулж шийднэ" });
+  if (get("EBARIMT_ENABLED") !== "true") out.push({ level: "info", message: "EBARIMT_ENABLED=false: ЕБаримт автоматаар гарахгүй. Баримт олгох үүргийг нягтлангаар баталгаажуулна" });
+  out.push({ level: "info", message: get("NEXT_PUBLIC_VAT_PAYER") === "true" ? "NEXT_PUBLIC_VAT_PAYER=true: үнэд НӨАТ багтсан гэж харуулна. Verify.MN-ийн eBarimt тохиргоо мөн НӨАТ төлөгчөөр бүртгэгдсэн байх ёстой" : "NEXT_PUBLIC_VAT_PAYER=false: НӨАТ-гүй (хувь хүн, НӨАТ төлөгч биш). Төлөгч болбол true болгоно" });
   if (get("VERIFY_MN_CALLBACK_SECRET_PREVIOUS")) out.push({ level: "info", message: "VERIFY_MN_CALLBACK_SECRET_PREVIOUS тохируулсан: нууц солиж дууссаны дараа устгана" });
   return out;
 }

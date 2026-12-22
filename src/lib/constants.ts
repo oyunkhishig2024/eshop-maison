@@ -1,7 +1,7 @@
 export const STORE_NAME = "Maison";
 export const STORE_TAGLINE = "Амьдралд зориулсан эдлэл";
 
-// Мөнгө бүхэл төгрөгөөр. Үнэд НӨАТ багтсан.
+// Мөнгө бүхэл төгрөгөөр. НӨАТ-ын тохиргоо: src/lib/vat.ts.
 export const STANDARD_SHIPPING_MNT = 6_000;
 export const EXPRESS_SHIPPING_MNT = 12_000;
 export const FREE_SHIPPING_MNT = 300_000;

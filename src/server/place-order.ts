@@ -1,3 +1,4 @@
+import { vatIncluded } from "@/lib/vat";
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, eq, gte, sql } from "drizzle-orm";
@@ -169,7 +170,7 @@ export async function placeTestOrder(admin: { id: string; name: string; email: s
         phone: "00000000",
         subtotalMnt: TEST_ORDER_MNT,
         totalMnt: TEST_ORDER_MNT,
-        taxMnt: Math.round(TEST_ORDER_MNT / 11),
+        taxMnt: vatIncluded(TEST_ORDER_MNT),
         shippingAddress: { name: admin.name, phone: "00000000", city: CITY, district: "-", khoroo: "-", detail: "Төлбөрийн туршилт" },
         holdExpiresAt: holdUntil(),
         isTest: true,

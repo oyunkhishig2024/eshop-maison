@@ -1,4 +1,4 @@
-// Сагсны цэвэр тооцоо: client, server хоёрт ижил. Мөнгө бүхэл төгрөгөөр, үнэд НӨАТ багтсан.
+// Сагсны цэвэр тооцоо: client, server хоёрт ижил. Мөнгө бүхэл төгрөгөөр.
 import type { Product, Variant } from "@/lib/catalog";
 import { FREE_SHIPPING_MNT, STANDARD_SHIPPING_MNT } from "@/lib/constants";
 

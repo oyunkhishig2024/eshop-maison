@@ -1,3 +1,4 @@
+import { vatIncluded } from "../vat";
 import { randomUUID } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { VerifyError, type CreatedInvoice, type Invoice, type IssuedReceipt, type VerifyClient } from "./client";
@@ -65,7 +66,7 @@ export function mockClient(store: MockStore = shared, receipts: MockReceipts = s
         ddtd,
         status: "ISSUED",
         amount,
-        vat: Math.round((amount / 11) * 100) / 100,
+        vat: vatIncluded(amount),
         lottery: customerRegNo ? null : `MK ${String(10_000_000 + receipts.byDdtd.size)}`,
         qrData: `MOCK-QR-${ddtd}`,
         date: new Date().toISOString().slice(0, 19).replace("T", " "),

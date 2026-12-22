@@ -44,7 +44,7 @@ export function Totals({ order }: { order: EmailOrder }) {
       <Line label="Бараа" value={formatMnt(order.subtotalMnt)} />
       <Line label={`Хүргэлт (${order.shippingMethod})`} value={order.shippingMnt ? formatMnt(order.shippingMnt) : "Үнэгүй"} />
       <Line label="Нийт" value={formatMnt(order.totalMnt)} strong />
-      <Text style={{ ...small, marginTop: 4 }}>Үнэд НӨАТ багтсан (үүнээс НӨАТ {formatMnt(order.taxMnt)}).</Text>
+      {order.taxMnt > 0 && <Text style={{ ...small, marginTop: 4 }}>Үнэд НӨАТ багтсан (үүнээс НӨАТ {formatMnt(order.taxMnt)}).</Text>}
     </Section>
   );
 }
