@@ -34,9 +34,6 @@ const shape = z.object({
   FINGERPRINT_SECRET_API_KEY: text.optional(),
   NEXT_PUBLIC_FINGERPRINT_REGION: z.enum(["us", "eu", "ap"]).default("ap"),
   FINGERPRINT_RULESET_ID: text.optional(),
-  RESEND_API_KEY: z.string().startsWith("re_").optional(),
-  EMAIL_FROM: text.optional(),
-  ADMIN_ALERT_EMAIL: z.email().optional(),
 });
 
 type Key = keyof z.infer<typeof shape>;
@@ -50,9 +47,6 @@ const requiredInProduction: Key[] = [
   "OPENAI_API_KEY",
   "NEXT_PUBLIC_FINGERPRINT_PUBLIC_API_KEY",
   "FINGERPRINT_SECRET_API_KEY",
-  "RESEND_API_KEY",
-  "EMAIL_FROM",
-  "ADMIN_ALERT_EMAIL",
 ];
 
 const schema = shape.superRefine((env, ctx) => {

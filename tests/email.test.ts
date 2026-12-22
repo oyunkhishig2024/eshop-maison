@@ -1,25 +1,11 @@
-import { render } from "@react-email/components";
-import { describe, expect, it } from "vitest";
-import { AdminAlert, OrderConfirmation, OrderDelivered, OrderRefunded, OrderShipped } from "@/emails/order-emails";
-import type { EmailOrder } from "@/emails/types";
-import { isReservedAddress, isTransientEmailError } from "@/lib/email-rules";
+import { describe, expect, it, vi } from "vitest";
+import { isReservedAddress } from "@/lib/email-rules";
+import { MAX_RECEIPT_ITEMS, receiptItems, receiptName, SAFE_ID, ubDate } from "@/lib/email-templates";
+import { VerifyError, type VerifyClient } from "@/lib/verifymn/client";
 
-const order: EmailOrder = {
-  number: "ORD-1042",
-  date: "2026.12.20",
-  appUrl: "https://shop.example.mn",
-  orderUrl: "https://shop.example.mn/account/orders/1042",
-  items: [
-    { name: "Цэгэн хээтэй аяга, 2 ширхэг", options: null, qty: 1, unitPriceMnt: 145000, imageUrl: "https://shop.example.mn/images/p-speckled-mug-set.jpg" },
-    { name: "Меринос ноосон цамц", options: "Oat · M", qty: 2, unitPriceMnt: 345000, imageUrl: "https://ik.imagekit.io/x/a.jpg" },
-  ],
-  subtotalMnt: 835000,
-  shippingMnt: 0,
-  totalMnt: 835000,
-  taxMnt: 75909,
-  shippingMethod: "стандарт",
-  address: { name: "Номин Б.", phone: "99112233", lines: "Улаанбаатар, Сүхбаатар, 3-р хороо, 7-р байр" },
-};
+vi.mock("next/server", () => ({ after: () => {} }));
+vi.mock("@/db", () => ({ db: {} }));
+vi.mock("@/lib/verifymn", () => ({ isMockPayments: true, verifyClient: () => ({}) }));
 
 describe("isReservedAddress", () => {
   it.each(["a@example.com", "b@EXAMPLE.org", "c@mail.example.net", "d@shop.test", "e@x.invalid", "f@localhost", "g@app.localhost"])("%s: туршилтын хаяг", (email) => {
@@ -30,64 +16,82 @@ describe("isReservedAddress", () => {
   });
 });
 
-describe("isTransientEmailError", () => {
-  it("хязгаар, серверийн алдаа, нэргүй (сүлжээ) бол дахин оролдоно", () => {
-    for (const name of ["rate_limit_exceeded", "daily_quota_exceeded", "internal_server_error", "application_error", undefined]) expect(isTransientEmailError(name)).toBe(true);
+describe("receiptName", () => {
+  it("сонголтыг залгаж, 40 тэмдэгтэд тайрна", () => {
+    expect(receiptName("Меринос ноосон цамц", "Oat · M")).toBe("Меринос ноосон цамц · Oat · M");
+    const long = receiptName("Маш урт нэртэй гоёмсог эдлэл ".repeat(4));
+    expect([...long].length).toBeLessThanOrEqual(40);
+    expect(long.endsWith("…")).toBe(true);
   });
-  it("буруу хүсэлт, түлхүүр, домэйн бол дахин оролдохгүй", () => {
-    for (const name of ["validation_error", "invalid_api_key", "invalid_from_address", "missing_required_field", "restricted_api_key"]) expect(isTransientEmailError(name)).toBe(false);
+  it("холбоосыг арилгана, хоосон бол нөхнө", () => {
+    expect(receiptName("Аяга https://evil.example/x нэмэлт")).not.toMatch(/https?:|evil/);
+    expect(receiptName("www.spam.mn")).toBe("Бараа");
   });
 });
 
-describe("и-мэйлийн загвар", () => {
-  // React текст зангилааг <!-- --> -ээр тусгаарладаг: шалгахдаа авч хаяна.
-  const html = async (el: Parameters<typeof render>[0]) => (await render(el)).replaceAll("<!-- -->", "");
-  const text = (el: Parameters<typeof render>[0]) => render(el, { plainText: true });
+describe("receiptItems", () => {
+  const item = (n: number) => ({ name: `Бараа ${n}`, options: null, qty: 2, unitPriceMnt: 1000 * n });
+  const total = (lines: { qty: number; unitPrice: number }[]) => lines.reduce((n, l) => n + l.qty * l.unitPrice, 0);
 
-  it("баталгаажуулах: дугаар, бараа, дүн, НӨАТ, хаяг, холбоос", async () => {
-    const el = OrderConfirmation({ order });
-    const [h, t] = [await html(el), await text(el)];
-    for (const part of ["ORD-1042", "Цэгэн хээтэй аяга", "Oat · M", "2 ширхэг", "835,000₮", "Үнэгүй", "75,909₮", "Номин Б.", "99112233", "7-р байр", "https://shop.example.mn/account/orders/1042"]) {
-      expect(h, part).toContain(part);
-    }
-    expect(t).toContain("ORD-1042");
-    expect(t).not.toContain("<");
-    expect(h).not.toContain("undefined");
-    expect(h).toContain('lang="mn"');
+  it("хүргэлтийг мөр болгож нэмнэ; үнэгүй хүргэлтэд мөр нэмэхгүй", () => {
+    expect(receiptItems([item(1)], 6000)).toEqual([{ name: "Бараа 1", qty: 2, unitPrice: 1000 }, { name: "Хүргэлт", qty: 1, unitPrice: 6000 }]);
+    expect(receiptItems([item(1)], 0)).toHaveLength(1);
+  });
+  it("20-иос олон мөрийг нэгтгэнэ ч нийлбэр өөрчлөгдөхгүй", () => {
+    const items = Array.from({ length: 25 }, (_, i) => item(i + 1));
+    const lines = receiptItems(items, 12000);
+    expect(lines).toHaveLength(MAX_RECEIPT_ITEMS);
+    expect(lines.at(-1)?.name).toBe("Бусад 7 мөр");
+    expect(total(lines)).toBe(total(items.map((i) => ({ qty: i.qty, unitPrice: i.unitPriceMnt }))) + 12000);
+  });
+});
+
+describe("загварын өгөгдлийн дүрэм", () => {
+  it("ubDate: YYYY-MM-DD, Улаанбаатарын цагаар (UTC+8)", () => {
+    expect(ubDate(new Date("2026-12-20T17:00:00Z"))).toBe("2026-12-21");
+    expect(ubDate(new Date("2026-12-20T15:59:00Z"))).toBe("2026-12-20");
+  });
+  it("захиалгын дугаар (ORD-<id>) 16 тэмдэгтэд багтана", () => {
+    expect(SAFE_ID.test("ORD-123456789012")).toBe(true);
+    expect(SAFE_ID.test("ORD-1234567890123")).toBe(false);
+    expect(SAFE_ID.test("RF-12")).toBe(true);
+    expect(SAFE_ID.test("ORD 12")).toBe(false);
+  });
+});
+
+describe("verifyTransport", () => {
+  const sendEmail = vi.fn();
+  const client = () => ({ sendEmail }) as unknown as VerifyClient;
+  const mail = { to: "buyer@gmail.com", type: "order.shipped", data: { orderId: "ORD-1", amount: 1000 } } as const;
+
+  it("mock горимд null: илгээхгүй", async () => {
+    const { verifyTransport } = await import("@/server/email");
+    expect(verifyTransport(client, true)).toBeNull();
   });
 
-  it("хүргэлтэд гарсан: tracking байвал харуулж, байхгүй бол хоосон хайрцаг гаргахгүй", async () => {
-    const withTracking = await html(OrderShipped({ order, carrier: "Өөрийн жолооч", trackingNumber: "T-99" }));
-    expect(withTracking).toContain("Өөрийн жолооч · T-99");
-    const without = await html(OrderShipped({ order, carrier: null, trackingNumber: null }));
-    expect(without).not.toContain("Хүргэлтийн тэмдэглэл");
+  it("body нь {to, type, data}, key-д зөвхөн аюулгүй тэмдэгт, хариуны requestId-г буцаана", async () => {
+    const { verifyTransport } = await import("@/server/email");
+    sendEmail.mockResolvedValueOnce({ requestId: "req-1", status: "QUEUED" });
+    const result = await verifyTransport(client, false)!(mail, "confirmation:order:12:r1");
+    expect(result).toEqual({ ok: true, id: "req-1" });
+    const [body, key] = sendEmail.mock.calls.at(-1)!;
+    expect(JSON.parse(body)).toEqual({ to: "buyer@gmail.com", type: "order.shipped", data: { orderId: "ORD-1", amount: 1000 } });
+    expect(key).toBe("confirmation-order-12-r1");
   });
 
-  it("хүргэгдсэн: сэтгэгдэл бичих холбоос", async () => {
-    const h = await html(OrderDelivered({ order }));
-    expect(h).toContain("Сэтгэгдэл бичих");
-    expect(h).toContain("https://shop.example.mn/account/orders/1042");
-  });
-
-  it("буцаалт: бүтэн ба хэсэгчилсэн гарчиг, нийт буцаасан дүн", async () => {
-    const partial = await html(OrderRefunded({ order, amountMnt: 145000, refundedMnt: 145000, full: false }));
-    expect(partial).toContain("Хэсэгчилсэн буцаалт хийгдлээ");
-    expect(partial).toContain("145,000₮ / 835,000₮");
-    const full = await html(OrderRefunded({ order, amountMnt: 835000, refundedMnt: 835000, full: true }));
-    expect(full).toContain("Буцаалт хийгдлээ");
-    expect(full).not.toContain("Хэсэгчилсэн");
-  });
-
-  it("админы анхааруулга", async () => {
-    const h = await html(AdminAlert({ appUrl: order.appUrl, title: "Бараа дуусах дөхлөө", lines: ["Аяга · SKU-1: 2 ширхэг үлдлээ"], link: { href: "https://shop.example.mn/admin/inventory", label: "Нөөц харах" } }));
-    expect(h).toContain("Аяга · SKU-1: 2 ширхэг үлдлээ");
-    expect(h).toContain("https://shop.example.mn/admin/inventory");
-  });
-
-  it("хэрэглэгчийн өгөгдөл HTML болж гарахгүй (escape)", async () => {
-    const evil = { ...order, items: [{ ...order.items[0], name: '<img src=x onerror="alert(1)">' }] };
-    const h = await html(OrderConfirmation({ order: evil }));
-    expect(h).not.toContain('<img src=x onerror');
-    expect(h).toContain("&lt;img");
+  it("түр алдаа (5xx, сүлжээ, 429) дахин оролдоно; 402, 403 BRAND_PENDING, 400 эцсийн алдаа", async () => {
+    const { verifyTransport } = await import("@/server/email");
+    const run = async (e: unknown) => {
+      sendEmail.mockRejectedValueOnce(e);
+      return verifyTransport(client, false)!(mail, "k");
+    };
+    expect(await run(new VerifyError(503, "UNAVAILABLE"))).toMatchObject({ ok: false, transient: true });
+    expect(await run(new VerifyError(0, "NETWORK"))).toMatchObject({ ok: false, transient: true });
+    expect(await run(new VerifyError(429, "RATE_LIMITED"))).toMatchObject({ ok: false, transient: true });
+    expect(await run(new VerifyError(409, "IDEMPOTENCY_IN_PROGRESS"))).toMatchObject({ ok: false, transient: true });
+    expect(await run(new VerifyError(402, "INSUFFICIENT_BALANCE"))).toEqual({ ok: false, error: "402 INSUFFICIENT_BALANCE", transient: false });
+    expect(await run(new VerifyError(403, "BRAND_PENDING"))).toMatchObject({ ok: false, transient: false });
+    expect(await run(new VerifyError(400, "VALIDATION_FAILED"))).toMatchObject({ ok: false, transient: false });
+    expect(await run(new Error("boom"))).toMatchObject({ ok: false, transient: true });
   });
 });

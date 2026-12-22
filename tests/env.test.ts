@@ -23,9 +23,6 @@ const production = {
   OPENAI_API_KEY: "k",
   NEXT_PUBLIC_FINGERPRINT_PUBLIC_API_KEY: "k",
   FINGERPRINT_SECRET_API_KEY: "k",
-  RESEND_API_KEY: "re_x",
-  EMAIL_FROM: "Maison <a@example.test>",
-  ADMIN_ALERT_EMAIL: "admin@example.com",
 };
 
 describe("parseEnv", () => {

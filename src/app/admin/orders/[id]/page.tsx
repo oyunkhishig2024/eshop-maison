@@ -48,10 +48,6 @@ const EMAIL_KIND_LABEL = {
   shipped: "Хүргэлтэд гарсан",
   delivered: "Хүргэгдсэн",
   refunded: "Буцаалт",
-  low_stock: "Бага үлдэгдэл (админ)",
-  refund_needed: "Буцаалт шаардлагатай (админ)",
-  amount_mismatch: "Дүн зөрсөн (админ)",
-  invoice_failed: "Нэхэмжлэх алдаа (админ)",
 } as const;
 const EMAIL_STATUS_LABEL = { pending: "Хүлээгдэж буй", sending: "Илгээж байна", sent: "Илгээсэн", failed: "Амжилтгүй", skipped: "Илгээгээгүй" } as const;
 

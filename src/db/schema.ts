@@ -33,7 +33,7 @@ export const PRODUCT_STATUSES = ["draft", "active", "archived"] as const;
 export const ORDER_STATUSES = ["pending", "paid", "processing", "shipped", "delivered", "cancelled", "refunded", "partially_refunded"] as const;
 export const PAYMENT_STATUSES = ["creating", "open", "paid", "expired", "create_failed", "amount_mismatch", "paid_needs_refund"] as const;
 export const EBARIMT_STATUSES = ["pending", "issued", "result_unknown", "failed", "returned"] as const;
-export const EMAIL_KINDS = ["confirmation", "shipped", "delivered", "refunded", "low_stock", "refund_needed", "amount_mismatch", "invoice_failed"] as const;
+export const EMAIL_KINDS = ["confirmation", "shipped", "delivered", "refunded"] as const;
 export const EMAIL_STATUSES = ["pending", "sending", "sent", "failed", "skipped"] as const;
 export const PAYMENT_EVENT_SOURCES = ["callback", "poll", "cron"] as const;
 export const SHIPPING_METHODS = ["standard", "express"] as const;
@@ -267,7 +267,7 @@ export const emailLog = pgTable(
     /** Давхардлаас сэргийлэх түлхүүр: захиалгын дугаар, буцаалтын дугаар, төлбөрийн дугаар гэх мэт. */
     ref: text("ref").notNull(),
     orderId: integer("order_id").references(() => orders.id, { onDelete: "cascade" }),
-    /** Илгээх үед тодорхойлогдоно (захиалагчийн имэйл эсвэл ADMIN_ALERT_EMAIL). */
+    /** Илгээх үед тодорхойлогдоно (захиалагчийн имэйл). */
     toEmail: text("to_email"),
     status: text("status").$type<EmailStatus>().notNull().default("pending"),
     attempts: integer("attempts").notNull().default(0),

@@ -76,6 +76,10 @@ export function mockClient(store: MockStore = shared, receipts: MockReceipts = s
       if (failure) throw new VerifyError(failure.status, failure.code);
       return issued;
     },
+    async sendEmail() {
+      // Mock горимд имэйл илгээхгүй (outbox "skipped" болгоно), энэ нь зөвхөн интерфейсийг хангана.
+      return { requestId: `mock-${randomUUID()}`, status: "QUEUED" };
+    },
     async cancelReceipt(ddtd) {
       const failure = takeFailure("cancel");
       if (failure) throw new VerifyError(failure.status, failure.code);

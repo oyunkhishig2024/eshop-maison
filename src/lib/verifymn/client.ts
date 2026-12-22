@@ -31,10 +31,13 @@ const issuedReceipt = z.object({
   date: z.string().nullish(),
 });
 const returnedReceipt = z.object({ ddtd: z.string(), status: z.literal("RETURNED") });
+// Имэйл: 202 QUEUED. Дараа нь SENT эсвэл FAILED болно (FAILED бол хураамж буцна).
+const queuedEmail = z.object({ requestId: z.string().min(1), status: z.string() });
 
 export type CreatedInvoice = z.infer<typeof createdInvoice>;
 export type Invoice = z.infer<typeof invoice>;
 export type IssuedReceipt = z.infer<typeof issuedReceipt>;
+export type QueuedEmail = z.infer<typeof queuedEmail>;
 
 export interface VerifyClient {
   /** `body` нь хадгалсан JSON яг тэр чигээрээ: ижил key-гээр давтахад байт нэг бүр ижил байх ёстой. */
@@ -44,6 +47,8 @@ export interface VerifyClient {
   issueReceipt(body: string, idempotencyKey: string): Promise<IssuedReceipt>;
   /** Баримтыг бүтнээр нь цуцална. */
   cancelReceipt(ddtd: string): Promise<void>;
+  /** Бэлэн загвараар имэйл илгээнэ ({to, type, data}). Ижил key давтахад давхар имэйл явахгүй. */
+  sendEmail(body: string, idempotencyKey: string): Promise<QueuedEmail>;
 }
 
 /** status 0 = сүлжээ эсвэл timeout: хүсэлт хүрсэн эсэх тодорхойгүй. */
@@ -71,6 +76,8 @@ const OPERATOR_CODES = [
   "SETTINGS_INCOMPLETE",
   "ACCOUNT_FROZEN",
   "IDEMPOTENCY_CONFLICT",
+  "BRAND_PENDING",
+  "BRAND_NOT_SET",
 ];
 export const isOperatorError = (code: string) => OPERATOR_CODES.includes(code);
 
@@ -117,6 +124,8 @@ export function liveClient(apiKey: string, fetcher: typeof fetch = fetch): Verif
     // Хэрэглэгчийн хүсэлтийн дотор гардаг тул хэт удаан хүлээхгүй.
     issueReceipt: (body, idempotencyKey) =>
       call(issuedReceipt, "/ebarimt/receipts", 10_000, { method: "POST", body, headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey } }),
+    sendEmail: (body, idempotencyKey) =>
+      call(queuedEmail, "/email", 8_000, { method: "POST", body, headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey } }),
     cancelReceipt: async (ddtd) => void (await call(returnedReceipt, `/ebarimt/receipts/${encodeURIComponent(ddtd)}`, 10_000, { method: "DELETE" })),
   };
 }

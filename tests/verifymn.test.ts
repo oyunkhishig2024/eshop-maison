@@ -47,6 +47,17 @@ describe("Verify.MN client", () => {
     await expect(garbage.getInvoice("inv-1")).rejects.toMatchObject({ code: "BAD_RESPONSE" });
   });
 
+  it("имэйл: POST /email, Idempotency-Key ба body яг дамжина; 202 QUEUED хариуг хүлээн авна", async () => {
+    const fetcher = vi.fn().mockResolvedValue(reply(202, { requestId: "req-9", status: "QUEUED", price: 10, charged: true, createdAt: "2026-12-22T00:00:00.000Z" }));
+    const body = '{"to":"a@gmail.com","type":"order.shipped","data":{"orderId":"ORD-1","amount":1000}}';
+    await expect(liveClient("vrf_x", fetcher).sendEmail(body, "shipped-order-1")).resolves.toEqual({ requestId: "req-9", status: "QUEUED" });
+    const [url, init] = fetcher.mock.calls[0];
+    expect(url).toBe("https://api.verify.mn/email");
+    expect(init).toMatchObject({ method: "POST", body, headers: { Authorization: "Bearer vrf_x", "Idempotency-Key": "shipped-order-1", "Content-Type": "application/json" } });
+    const brand = liveClient("vrf_x", vi.fn().mockResolvedValue(reply(403, { code: "BRAND_PENDING", message: "..." })));
+    await expect(brand.sendEmail(body, "k")).rejects.toMatchObject({ status: 403, code: "BRAND_PENDING" });
+  });
+
   it("424, timeout-д ижил key, ижил body-оор давтана; 402-т давтахгүй", async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(reply(424, { code: "THIRD_PARTY" })).mockRejectedValueOnce(new TypeError("timeout")).mockResolvedValue(reply(201, invoice));
     const client = liveClient("vrf_x", fetcher);

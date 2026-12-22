@@ -15,7 +15,9 @@ Everything here needs an account, a domain, money or a decision, so only the own
 
 **Domain, email**
 - [ ] Domain bought and added to Netlify; `NEXT_PUBLIC_APP_URL=https://<domain>` (used for callbacks, email links, sitemap, Open Graph).
-- [ ] Resend: domain verified (SPF/DKIM), `RESEND_API_KEY`, `EMAIL_FROM="Maison <orders@<domain>>"`, `ADMIN_ALERT_EMAIL` set. Send yourself a real order through to confirm delivery: email sending has only been tested against a fake transport.
+- [ ] Order emails go through Verify.MN (`POST /email`, 10 ₮ each from the balance, sent from `notification@verify.mn` / `receipt@verify.mn`; no domain or DNS needed). In the console project: turn the **Email** service on, set the display name (and logo/colour) in the **Брэнд** tab and wait for approval. Until approved, emails only reach your own registered address (`BRAND_PENDING`). Keep the balance topped up (`INSUFFICIENT_BALANCE` = the email stays `failed` in the order's email list until you retry it).
+- [ ] Emails are fixed Verify.MN templates: confirmation = `receipt.payment` (items, shipping, total), `order.shipped`, `order.delivered`, `payment.refunded`. No tracking number, address or product images, and no admin alert emails: refunds needed, amount mismatches, failed invoices, low stock and failed emails show on the admin dashboard, so check it daily.
+- [ ] `sent` in the email list means Verify.MN accepted it (202 QUEUED), not that it was delivered. Send yourself a real order through to confirm.
 - [ ] Neon Auth: add the domain to trusted domains; Google OAuth credentials if you want Google sign-in (the button exists on the sign-in page).
 
 **Hosting (Netlify)**
@@ -52,4 +54,4 @@ Everything here needs an account, a domain, money or a decision, so only the own
 
 - Unit and database tests run in CI against a throwaway Postgres (payments, refunds, stock races, callback replay, email outbox).
 - Browser tests (`npm run test:e2e`) run locally against the dev database; CI does not run them.
-- Never verified: real Verify.MN, real Resend delivery, a real Fingerprint browser session, real OpenAI answers.
+- Never verified: real Verify.MN (QPay is verified with a real 100₮ payment, email and callbacks are not), a real Fingerprint browser session, real OpenAI answers.
