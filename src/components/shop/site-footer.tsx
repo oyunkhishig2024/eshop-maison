@@ -1,3 +1,4 @@
+import { VAT_PAYER } from "@/lib/vat";
 import Link from "next/link";
 import { STORE_NAME } from "@/lib/constants";
 import { LEGAL_DOCS, LEGAL_SLUGS } from "@/lib/legal";
@@ -45,7 +46,7 @@ export function SiteFooter() {
       <div className="border-t">
         <div className="text-muted-foreground mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs sm:flex-row sm:justify-between sm:px-6">
           <p>© 2026 {STORE_NAME}. Бүх эрх хуулиар хамгаалагдсан.</p>
-          <p>QPay-ээр төлнө · Үнэ төгрөгөөр, НӨАТ багтсан</p>
+          <p>QPay-ээр төлнө · Үнэ төгрөгөөр{VAT_PAYER ? ", НӨАТ багтсан" : ""}</p>
         </div>
       </div>
     </footer>

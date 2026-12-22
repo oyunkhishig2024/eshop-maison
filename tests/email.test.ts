@@ -56,6 +56,12 @@ describe("и-мэйлийн загвар", () => {
     expect(h).toContain('lang="mn"');
   });
 
+  it("НӨАТ төлөгч биш (татвар 0) бол НӨАТ-ын мөр гарахгүй", async () => {
+    const h = await html(OrderConfirmation({ order: { ...order, taxMnt: 0 } }));
+    expect(h).not.toContain("НӨАТ");
+    expect(h).toContain("835,000₮");
+  });
+
   it("хүргэлтэд гарсан: tracking байвал харуулж, байхгүй бол хоосон хайрцаг гаргахгүй", async () => {
     const withTracking = await html(OrderShipped({ order, carrier: "Өөрийн жолооч", trackingNumber: "T-99" }));
     expect(withTracking).toContain("Өөрийн жолооч · T-99");

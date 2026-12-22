@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { Skeleton } from "@/components/ui/skeleton";
 import { MAX_QTY, standardShippingMnt, type CartDetailLine } from "@/lib/cart";
 import { EXPRESS_SHIPPING_MNT, FREE_SHIPPING_MNT } from "@/lib/constants";
+import { VAT_NOTE } from "@/lib/vat";
 import { cn, formatMnt } from "@/lib/utils";
 import { useCartDetails, useStore } from "./store";
 
@@ -132,7 +133,7 @@ export function CartSheet() {
                 <span>Барааны дүн</span>
                 <span className="text-lg font-semibold tabular-nums">{formatMnt(subtotalMnt)}</span>
               </div>
-              <p className="text-muted-foreground text-xs">Үнэд НӨАТ багтсан. Хүргэлтийн төлбөр тусдаа тооцогдоно.</p>
+              <p className="text-muted-foreground text-xs">{[VAT_NOTE, "Хүргэлтийн төлбөр тусдаа тооцогдоно."].filter(Boolean).join(" ")}</p>
               <Link href="/checkout" onClick={close} className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full")}>
                 Захиалах
               </Link>
@@ -190,7 +191,7 @@ export function CartView() {
           </div>
         </dl>
         <p className="text-muted-foreground text-xs">
-          Үнэд НӨАТ багтсан. Шуурхай хүргэлт ({formatMnt(EXPRESS_SHIPPING_MNT)}) сонгох бол төлбөр хийх үедээ сонгоно.
+          {VAT_NOTE} Шуурхай хүргэлт ({formatMnt(EXPRESS_SHIPPING_MNT)}) сонгох бол төлбөр хийх үедээ сонгоно.
         </p>
         <Link href="/checkout" className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-full text-base")}>
           Захиалах

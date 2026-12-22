@@ -111,7 +111,7 @@ describe.skipIf(!testUrl)("төлбөрийн урсгал", () => {
     const v = await variant(5);
     const user = await buyer(v, 2);
     const { orderId, payment } = await order(user, mock);
-    expect(await orderOf(orderId)).toMatchObject({ status: "pending", subtotalMnt: 290_000, shippingMnt: 6_000, totalMnt: 296_000, taxMnt: 26_909 });
+    expect(await orderOf(orderId)).toMatchObject({ status: "pending", subtotalMnt: 290_000, shippingMnt: 6_000, totalMnt: 296_000, taxMnt: 0 });
     expect(await stockOf(v)).toBe(3);
     expect(payment).toMatchObject({ status: "open", amountMnt: 296_000 });
     expect(JSON.parse(payment.requestBody)).toEqual({ amount: 296_000, description: `Maison ORD-${orderId}`, callbackUrl: `https://shop.example/api/verify/qpay/callback?order=${orderId}` });

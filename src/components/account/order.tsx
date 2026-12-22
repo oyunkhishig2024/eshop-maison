@@ -45,10 +45,12 @@ export function OrderTotals({ order }: { order: Order }) {
           <dd className="tabular-nums">−{formatMnt(order.refundedMnt)}</dd>
         </div>
       )}
-      <div className="text-muted-foreground flex justify-between text-xs">
-        <dt>Үүнээс НӨАТ</dt>
-        <dd className="tabular-nums">{formatMnt(order.taxMnt)}</dd>
-      </div>
+      {order.taxMnt > 0 && (
+        <div className="text-muted-foreground flex justify-between text-xs">
+          <dt>Үүнээс НӨАТ</dt>
+          <dd className="tabular-nums">{formatMnt(order.taxMnt)}</dd>
+        </div>
+      )}
     </dl>
   );
 }

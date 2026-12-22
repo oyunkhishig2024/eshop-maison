@@ -5,7 +5,10 @@ const valid = { name: "Бат", phone: "99112233", district: "Сүхбаатар
 
 describe("checkout", () => {
   it("хүргэлт ба НӨАТ", () => {
-    expect(orderTotals(145_000, "standard")).toEqual({ subtotalMnt: 145_000, shippingMnt: 6_000, totalMnt: 151_000, taxMnt: 13_727 });
+    expect(orderTotals(145_000, "standard", true)).toEqual({ subtotalMnt: 145_000, shippingMnt: 6_000, totalMnt: 151_000, taxMnt: 13_727 });
+    // НӨАТ төлөгч биш (default): татвар 0
+    expect(orderTotals(145_000, "standard", false).taxMnt).toBe(0);
+    expect(orderTotals(145_000, "standard").taxMnt).toBe(0);
     expect(orderTotals(300_000, "standard").shippingMnt).toBe(0);
     expect(orderTotals(300_000, "express").shippingMnt).toBe(12_000);
   });

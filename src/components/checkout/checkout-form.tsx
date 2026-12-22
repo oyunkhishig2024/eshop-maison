@@ -9,6 +9,7 @@ import { LegalConsent } from "@/components/shop/legal-consent";
 import { Textarea } from "@/components/ui/textarea";
 import { DISTRICTS, orderTotals } from "@/lib/checkout";
 import { EXPRESS_SHIPPING_MNT } from "@/lib/constants";
+import { VAT_NOTE } from "@/lib/vat";
 import { formatMnt } from "@/lib/utils";
 import { startCheckout, type CheckoutState } from "@/server/checkout";
 
@@ -153,7 +154,7 @@ export function CheckoutForm({ lines, subtotalMnt, defaultName }: { lines: Summa
             </dd>
           </div>
         </dl>
-        <p className="text-muted-foreground text-xs">Үнэд НӨАТ багтсан. Бараа 30 минутын турш танд хадгалагдана.</p>
+        <p className="text-muted-foreground text-xs">{[VAT_NOTE, "Бараа 30 минутын турш танд хадгалагдана."].filter(Boolean).join(" ")}</p>
         {state.error && (
           <p role="alert" className="text-destructive text-sm">
             {state.error}
