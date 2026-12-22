@@ -5,6 +5,8 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 
 // Stylist: OpenAI, Fingerprint-гүй mock горим (production-д хориотой). Build-ийг scripts/e2e.mjs мөн ингэж хийнэ.
 process.env.STYLIST_MODE = "mock";
+// Verify.MN: e2e хэзээ ч бодит API руу яваагүй байх ёстой (бодит мөнгө). .env-д live байсан ч mock.
+process.env.VERIFY_MN_MODE = "mock";
 process.env.SHOW_MOCK_AI = "true";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100); // 3100 занятай бол: E2E_PORT=3101

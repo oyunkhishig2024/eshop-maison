@@ -30,7 +30,7 @@ describe("legal", () => {
 
   it("AI хэсэг, гуравдагч талууд бичигдсэн", () => {
     expect(all("terms")).toContain("AI стилист");
-    for (const name of ["OpenAI", "Neon", "Vercel", "Verify.MN", "Fingerprint", "ImageKit", "Resend"]) expect(all("privacy")).toContain(name);
+    for (const name of ["OpenAI", "Neon", "Netlify", "Verify.MN", "Fingerprint", "ImageKit"]) expect(all("privacy")).toContain(name);
   });
 
   it("мэдэхгүй зүйл [хаалтанд] үлдсэн", () => {

@@ -20,9 +20,6 @@ const ready = {
   OPENAI_API_KEY: "sk-openai",
   NEXT_PUBLIC_FINGERPRINT_PUBLIC_API_KEY: "fp",
   FINGERPRINT_SECRET_API_KEY: "fs",
-  RESEND_API_KEY: "re_123",
-  EMAIL_FROM: "Maison <orders@maison.example.mn>",
-  ADMIN_ALERT_EMAIL: "owner@example.mn",
 };
 const errors = (src: Record<string, string | undefined>) => preflight(src).filter((f) => f.level === "error");
 
@@ -32,14 +29,14 @@ describe("preflight", () => {
   });
 
   it("mock горим, дутуу интеграцийг production гэж үзэж алдаа болгоно", () => {
-    const bad = { ...ready, VERIFY_MN_MODE: "mock", STYLIST_MODE: "mock", RESEND_API_KEY: undefined, CRON_SECRET: undefined };
+    const bad = { ...ready, VERIFY_MN_MODE: "mock", STYLIST_MODE: "mock", OPENAI_API_KEY: undefined, CRON_SECRET: undefined };
     const text = errors(bad).map((f) => f.message).join("\n");
-    for (const name of ["VERIFY_MN_MODE", "STYLIST_MODE", "RESEND_API_KEY", "CRON_SECRET"]) expect(text).toContain(name);
+    for (const name of ["VERIFY_MN_MODE", "STYLIST_MODE", "OPENAI_API_KEY", "CRON_SECRET"]) expect(text).toContain(name);
   });
 
-  it("localhost, http, жишээ EMAIL_FROM-ыг татгалзана", () => {
+  it("localhost, http хаягийг татгалзана", () => {
     expect(errors({ ...ready, NEXT_PUBLIC_APP_URL: "http://localhost:3000" }).map((f) => f.message).join()).toContain("NEXT_PUBLIC_APP_URL");
-    expect(errors({ ...ready, EMAIL_FROM: "Maison <orders@yourdomain.mn>" }).map((f) => f.message).join()).toContain("EMAIL_FROM");
+    expect(errors({ ...ready, NEXT_PUBLIC_APP_URL: "http://shop.example.mn" }).map((f) => f.message).join()).toContain("NEXT_PUBLIC_APP_URL");
   });
 
   it("тест DB нь production DB-тэй ижил бол алдаа", () => {
@@ -47,7 +44,7 @@ describe("preflight", () => {
   });
 
   it("мессежэд нууц утга хэзээ ч орохгүй", () => {
-    const all = JSON.stringify(preflight({ ...ready, VERIFY_MN_MODE: "mock", EMAIL_FROM: "bad-value-no-at", RESEND_API_KEY: "wrongprefix-SECRET123" }));
-    for (const secret of ["vrf_secretvalue", "cb-secret-value", "sk-openai", "wrongprefix-SECRET123", "bad-value-no-at"]) expect(all).not.toContain(secret);
+    const all = JSON.stringify(preflight({ ...ready, VERIFY_MN_MODE: "mock", VERIFY_MN_API_KEY: "wrongprefix-SECRET123" }));
+    for (const secret of ["vrf_secretvalue", "cb-secret-value", "sk-openai", "wrongprefix-SECRET123"]) expect(all).not.toContain(secret);
   });
 });
