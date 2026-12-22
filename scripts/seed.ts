@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import * as s from "../src/db/schema.ts";
 import { categories, customers, districts, products, reviewAuthors, reviewTemplates, type SeedProduct } from "../src/db/seed-data.ts";
+import { vatIncluded } from "../src/lib/vat.ts";
 import { EXPRESS_SHIPPING_MNT, FREE_SHIPPING_MNT, STANDARD_SHIPPING_MNT } from "../src/lib/constants.ts";
 
 // VERIFY_MN_MODE=live бол бодит төлбөртэй орчин гэж үзнэ: .env-ээр production DB руу локалаас ачаалахад ч зохиомол захиалга орохгүй.
@@ -229,7 +230,7 @@ async function main() {
             status: d.status,
             subtotalMnt: subtotal,
             shippingMnt: shipping,
-            taxMnt: Math.round(total / 11), // үнэд багтсан НӨАТ
+            taxMnt: vatIncluded(total), // НӨАТ төлөгч бол үнэд багтсан НӨАТ, үгүй бол 0
             totalMnt: total,
             refundedMnt: refunded,
             shippingMethod: d.method,

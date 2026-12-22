@@ -21,6 +21,7 @@ const shape = z.object({
   VERIFY_MN_CALLBACK_SECRET_PREVIOUS: text.optional(),
   CRON_SECRET: z.string().min(16).optional(),
   EBARIMT_ENABLED: flag,
+  NEXT_PUBLIC_VAT_PAYER: flag, // НӨАТ төлөгч эсэх (src/lib/vat.ts). Хувь хүн бол false
   SHOW_MOCK_AI: flag,
   // live: OpenAI + Fingerprint. mock: түлхүүргүй, бэлэн хариулттай (хөгжүүлэлт, e2e). production-д хориотой.
   STYLIST_MODE: z.enum(["live", "mock"]).default("live"),

@@ -1,4 +1,5 @@
 // Checkout-ийн цэвэр дүрэм: client form, server action хоёрт ижил.
+import { VAT_PAYER, vatIncluded } from "@/lib/vat";
 import { z } from "zod";
 import { standardShippingMnt } from "@/lib/cart";
 import { EXPRESS_SHIPPING_MNT } from "@/lib/constants";
@@ -31,9 +32,9 @@ export const checkoutSchema = z
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
-/** Үнэд НӨАТ багтсан тул татвар нь нийт дүнгийн 1/11. */
-export function orderTotals(subtotalMnt: number, method: "standard" | "express") {
+/** НӨАТ төлөгч бол үнэд багтсан татвар нь нийт дүнгийн 1/11, үгүй бол 0 (src/lib/vat.ts). */
+export function orderTotals(subtotalMnt: number, method: "standard" | "express", vatPayer = VAT_PAYER) {
   const shippingMnt = method === "express" ? EXPRESS_SHIPPING_MNT : standardShippingMnt(subtotalMnt);
   const totalMnt = subtotalMnt + shippingMnt;
-  return { subtotalMnt, shippingMnt, totalMnt, taxMnt: Math.round(totalMnt / 11) };
+  return { subtotalMnt, shippingMnt, totalMnt, taxMnt: vatIncluded(totalMnt, vatPayer) };
 }

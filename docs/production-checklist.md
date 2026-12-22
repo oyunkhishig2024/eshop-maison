@@ -10,8 +10,11 @@ Everything here needs an account, a domain, money or a decision, so only the own
 - [ ] **Real 100₮ test on a preview deploy** (admin dashboard → "100₮-ийн туршилтын төлбөр"): pay with a real bank app, watch the order become `paid`, check the confirmation email, then refund it by bank transfer. Nothing in this repo has ever talked to the real Verify.MN, and the callback signature check on the hosted (re-encoded) query is only unit-tested.
 - [ ] Rotating the callback secret: set the new one as `VERIFY_MN_CALLBACK_SECRET` and move the old one to `VERIFY_MN_CALLBACK_SECRET_PREVIOUS`; both are accepted; remove the old one later.
 
-**eBarimt / VAT** (decision for your accountant)
-- [ ] You are a VAT payer. `EBARIMT_ENABLED=false` means no receipts are issued automatically. Decide with the accountant whether to enable it (needs eBarimt seller registration in Verify.MN) or issue receipts by hand.
+**Payee: personal account, no VAT**
+- [ ] The payout account is your **personal** bank account, entered only in the Verify.MN console (project → **QPay** tab → **Тохиргоо**). Confirm the holder name the console shows is yours. Never put the account number in this repo.
+- [ ] `NEXT_PUBLIC_VAT_PAYER=false` (the default): prices carry no VAT wording, orders and emails have no VAT line, mock e-receipts show VAT 0. If you ever register for VAT, set it to `true`, and also register the project as a VAT payer in Verify.MN's **eBarimt** tab.
+- [ ] Ask an accountant: (1) must you register as an individual business operator to sell regularly into a personal account (Verify.MN's docs only say no company is needed for the payment side); (2) must you issue e-receipts. `EBARIMT_ENABLED=false` means none are issued. Verify.MN's eBarimt tab accepts a 12-digit personal ID instead of a company registry number, and you must confirm the connection request on e-invoice.ebarimt.mn before receipts work.
+- [ ] Legal drafts: replace the `[Овог нэр]`, `[РД]`, address and phone brackets in `src/lib/legal.ts` with your own details.
 
 **Domain, email**
 - [ ] Domain bought and added to Netlify; `NEXT_PUBLIC_APP_URL=https://<domain>` (used for callbacks, email links, sitemap, Open Graph).
@@ -40,7 +43,7 @@ Everything here needs an account, a domain, money or a decision, so only the own
 - [ ] Your own products, photos and video uploaded through the admin editor (ImageKit keys set). The seeded catalog and hero video are samples.
 - [ ] Production database seeded with `npm run db:seed -- --catalog-only` **or not at all**. Never the full seed: it creates fake customers, orders and reviews. The script refuses `--reset` and skips orders when `VERCEL_ENV=production` (local runs on Netlify setups rely on the next one) or `VERIFY_MN_MODE=live`.
 - [ ] First admin: promote your account to admin from the Neon console (SQL on `neon_auth."user".role`), not through the app.
-- [ ] **Legal pages reviewed by a lawyer.** `/legal/*` are drafts; fill every `[bracket]` (company name, registration number, address, retention periods, return window) and remove the draft notice (`LEGAL_DRAFT_NOTICE` in `src/lib/legal.ts`).
+- [ ] **Legal pages reviewed by a lawyer.** `/legal/*` are drafts; fill every `[bracket]` (your name, registration number, address, retention periods, return window) and remove the draft notice (`LEGAL_DRAFT_NOTICE` in `src/lib/legal.ts`).
 - [ ] Company details in the footer/emails if you want them there.
 
 ## 2. Soon after launch
