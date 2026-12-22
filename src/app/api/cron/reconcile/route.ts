@@ -16,7 +16,7 @@ function same(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-// Vercel cron `Authorization: Bearer <CRON_SECRET>` илгээнэ (vercel.json).
+// `Authorization: Bearer <CRON_SECRET>`: Vercel cron (vercel.json) эсвэл Netlify-ийн хуваарьт функц (netlify/functions/reconcile.mts).
 export async function GET(request: NextRequest) {
   const header = request.headers.get("authorization") ?? "";
   if (!env.CRON_SECRET || !same(header, `Bearer ${env.CRON_SECRET}`)) return new Response(null, { status: 401 });
