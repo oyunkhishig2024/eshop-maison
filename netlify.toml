@@ -7,6 +7,6 @@
 [build.environment]
   NODE_VERSION = "22"
   # Netlify-ийн нууц скан env-ийн утгыг build-ийн гаралтаас хайдаг. Доорх нь нууц БИШ тохиргоо
-  # (`mock`, `live`, `true`, `false`, бүс гэх мэт энгийн үгс) тул скан хаа сайгүй "олоод" build-ийг унагаадаг.
+  # (`mock`, `live`, `true`, `false`, бүс) болон NEXT_PUBLIC_* утгууд (сайтын хаяг, public key нь sitemap, HTML, клиент JS-д ХЭРЭГЛЭГЧИД харагдахаар зориулагдсан) тул скан хаа сайгүй "олоод" build-ийг унагаадаг.
   # Жинхэнэ нууцыг (түлхүүр, холболтын мөр) энд ХЭЗЭЭ Ч нэмэхгүй.
-  SECRETS_SCAN_OMIT_KEYS = "VERIFY_MN_MODE,STYLIST_MODE,SHOW_MOCK_AI,EBARIMT_ENABLED,NEXT_PUBLIC_VAT_PAYER,NEXT_PUBLIC_FINGERPRINT_REGION"
+  SECRETS_SCAN_OMIT_KEYS = "VERIFY_MN_MODE,STYLIST_MODE,SHOW_MOCK_AI,EBARIMT_ENABLED,NEXT_PUBLIC_APP_URL,NEXT_PUBLIC_VAT_PAYER,NEXT_PUBLIC_FINGERPRINT_REGION,NEXT_PUBLIC_FINGERPRINT_PUBLIC_API_KEY,NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT,NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY"
