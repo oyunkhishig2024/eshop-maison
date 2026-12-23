@@ -26,6 +26,7 @@ Everything here needs an account, a domain, money or a decision, so only the own
 **Hosting (Netlify)**
 - [ ] Connect the GitHub repo to a Netlify site. Build settings come from `netlify.toml`. If a Vercel project is also connected to the repo, disconnect it (`vercel.json` is only kept so Vercel remains possible).
 - [ ] Set variables in the Netlify UI, not in `netlify.toml` (values there never reach functions at runtime). Each needs the **Builds** and **Functions** scopes.
+- [ ] If a build fails with `Secrets scanning found ... instance(s)` for a plain-value setting (`VERIFY_MN_MODE`, `STYLIST_MODE`, ...): those are not secrets, their values (`mock`, `live`, `true`) simply occur everywhere in the build output. They are listed in `SECRETS_SCAN_OMIT_KEYS` in `netlify.toml`; add any new non-secret setting there. Never add real secrets to that list, and never "fix" the failure by hiding or editing `.env.example` (it holds placeholders only).
 - [ ] Tick "Contains secret values" only for real secrets (database URLs, cookie secret, API keys, callback secret, `CRON_SECRET`). Never for `NEXT_PUBLIC_*`: those are meant to be in the built site and secret scanning would fail the build.
 - [ ] Production needs every variable `npm run preflight` asks for. A production deploy with mock mode or missing keys fails the build on purpose; deploy previews allow mock mode.
 - [ ] `CRON_SECRET` set (16+ chars). The scheduled function `netlify/functions/reconcile.mts` calls `/api/cron/reconcile` every 5 minutes, on the published (production) deploy only.
