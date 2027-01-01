@@ -1,4 +1,5 @@
 import { ArrowRightIcon, SmartphoneIcon, StarIcon, TruckIcon, ZapIcon, GiftIcon } from "lucide-react";
+import { Geist, Literata } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { JsonLd } from "@/components/shop/json-ld";
@@ -14,6 +15,11 @@ import { organizationJsonLd } from "@/lib/seo";
 import { cn, formatMnt } from "@/lib/utils";
 import { getCatalog } from "@/server/catalog";
 import { stylistMode } from "@/server/stylist-mode";
+
+// Зөвхөн hero хэсэг Montserrat-аас өмнөх фонтоо хэрэглэнэ. Энд зарласан тул зөвхөн нүүр хуудсанд preload хийгдэнэ.
+const heroSans = Geist({ variable: "--font-hero-sans-src", subsets: ["latin", "cyrillic", "cyrillic-ext"] });
+const heroSerif = Literata({ variable: "--font-hero-heading-src", subsets: ["latin", "cyrillic", "cyrillic-ext"], style: ["normal", "italic"], axes: ["opsz"] });
+const heroFonts = `${heroSans.variable} ${heroSerif.variable} font-hero`;
 
 const PERKS = [
   { icon: TruckIcon, title: "Үнэгүй хүргэлт", text: `${formatMnt(FREE_SHIPPING_MNT)}-өөс дээш захиалгад` },
@@ -39,10 +45,10 @@ export default async function Home() {
       <JsonLd data={organizationJsonLd()} />
       <div>
         <HeroScroll src="/videos/hero-day-night.mp4" poster="/videos/hero-day-night-poster.jpg">
-          <div className="group-data-night/hero:text-background relative mx-auto flex w-full max-w-7xl items-start px-4 pt-32 transition-colors duration-700 sm:px-6 md:items-center md:pt-18">
+          <div className={cn(heroFonts, "group-data-night/hero:text-background relative mx-auto flex w-full max-w-7xl items-start px-4 pt-32 transition-colors duration-700 sm:px-6 md:items-center md:pt-18")}>
             <div className="max-w-xl space-y-8">
               <Eyebrow className="text-current opacity-75">Өвлийн цуглуулга · 2026</Eyebrow>
-              <h1 className="font-heading text-5xl leading-[1.08] font-medium tracking-tight text-balance sm:text-6xl">
+              <h1 className="font-hero-heading text-5xl leading-[1.08] font-medium tracking-tight text-balance sm:text-6xl">
                 <em className="text-caramel font-normal">Өдөр бүр</em> амьдралд зориулсан эдлэл.
               </h1>
               <p className="max-w-md text-lg text-pretty opacity-75">Тавилга, керамик, нэхмэл эдлэл, ноосон хувцас. Удаан эдлэхээр нягт сонгосон.</p>
@@ -61,7 +67,7 @@ export default async function Home() {
           </div>
 
           {hero && (
-            <div className="absolute inset-x-0 bottom-24 hidden lg:block">
+            <div className={cn(heroFonts, "absolute inset-x-0 bottom-24 hidden lg:block")}>
               <div className="mx-auto flex max-w-7xl justify-end px-6">
                 <Link href={`/products/${hero.slug}`} className="bg-card/90 shadow-primary/10 flex items-center gap-3 rounded-2xl p-2 pr-4 shadow-lg backdrop-blur transition-transform hover:-translate-y-0.5">
                   <span className="bg-muted relative size-14 overflow-hidden rounded-xl">
