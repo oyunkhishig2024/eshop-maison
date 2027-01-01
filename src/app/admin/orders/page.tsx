@@ -52,7 +52,7 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
     <>
       <nav aria-label="Төлөв" className="flex gap-1 overflow-x-auto pb-1">
         {ORDER_TABS.map((t) => (
-          <Link key={t.key} href={href(t.key, q)} aria-current={t.key === tab ? "page" : undefined} className={cn("rounded-full px-3 py-1.5 text-sm whitespace-nowrap transition-colors", t.key === tab ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>
+          <Link key={t.key} href={href(t.key, q)} aria-current={t.key === tab ? "page" : undefined} className={cn("rounded-full px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors lg:px-3", t.key === tab ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>
             {t.label}
           </Link>
         ))}

@@ -32,7 +32,7 @@ export function ProductCard({ product, sizes = "(min-width: 1024px) 25vw, 50vw",
       <div className="mt-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-muted-foreground text-[0.7rem] tracking-wider uppercase">{product.categoryName}</p>
-          <h3 className="mt-1 line-clamp-2 font-medium">
+          <h3 className="mt-1 line-clamp-2 text-sm font-medium sm:text-base">
             {/* Сунгасан холбоос: карт бүхэлдээ дарагдана. */}
             <Link href={`/products/${product.slug}`} className="after:absolute after:inset-0">
               {product.name}
