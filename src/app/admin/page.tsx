@@ -41,7 +41,7 @@ function Stat({ label, value, children }: { label: string; value: string; childr
   return (
     <div className="bg-card space-y-1 rounded-2xl border p-5">
       <p className="text-muted-foreground text-sm">{label}</p>
-      <p className="font-heading text-3xl tabular-nums">{value}</p>
+      <p className="font-heading text-2xl tabular-nums xl:text-3xl">{value}</p>
       {children}
     </div>
   );
@@ -99,7 +99,7 @@ async function Dashboard() {
 
       <RevenueChart series={d.series} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <section className="bg-card rounded-2xl border p-5" aria-labelledby="top-title">
           <h2 id="top-title" className="font-heading text-xl">
             Шилдэг 5 бараа

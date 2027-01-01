@@ -61,7 +61,7 @@ export function CartLineItem({ line, onNavigate, large }: { line: CartDetailLine
             <XIcon />
           </Button>
         </div>
-        <div className="mt-auto flex items-center justify-between pt-3">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
           <div className="flex h-8 items-center rounded-full border">
             <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label="Тоо хасах" disabled={line.qty <= 1} onClick={() => setQty(line.key, line.qty - 1)}>
               <MinusIcon />
@@ -80,7 +80,7 @@ export function CartLineItem({ line, onNavigate, large }: { line: CartDetailLine
               <PlusIcon />
             </Button>
           </div>
-          <p className="font-medium tabular-nums">{formatMnt(line.lineTotalMnt)}</p>
+          <p className="ml-auto font-medium tabular-nums">{formatMnt(line.lineTotalMnt)}</p>
         </div>
       </div>
     </li>

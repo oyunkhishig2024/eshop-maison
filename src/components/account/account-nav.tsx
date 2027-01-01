@@ -21,7 +21,7 @@ export function AccountNav() {
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={cn("rounded-full px-4 py-2 text-sm whitespace-nowrap transition-colors md:rounded-xl", active ? "bg-secondary text-foreground font-medium" : "text-muted-foreground hover:text-foreground")}
+            className={cn("rounded-full px-3 py-2 md:px-4 text-sm whitespace-nowrap transition-colors md:rounded-xl", active ? "bg-secondary text-foreground font-medium" : "text-muted-foreground hover:text-foreground")}
           >
             {link.label}
           </Link>
